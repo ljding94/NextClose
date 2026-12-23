@@ -1,0 +1,23 @@
+# Environment & secrets
+.env
+.env.*
+
+# Virtual environments
+.venv/
+venv/
+
+# Python caches & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Generated social post drafts
+drafts/

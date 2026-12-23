@@ -1,0 +1,43 @@
+{
+  "season": 1,
+  "season_name": "Season 1",
+  "benchmark_ticker": "SPY",
+  "settlement_basis": "adjusted_close",
+  "decision_cutoff_et": "16:00",
+  "prompt_version": "s1-v1",
+  "provider": "openrouter",
+  "openrouter_endpoint": "https://openrouter.ai/api/v1/chat/completions",
+  "temperature": 0,
+  "max_tokens": 256,
+  "timeout_seconds": 60,
+  "slots": [
+    {
+      "slot": "gemini",
+      "display_name": "Gemini",
+      "model_id": "google/gemini-2.5-pro",
+      "temperature": 0,
+      "color": "#4285F4"
+    },
+    {
+      "slot": "gpt",
+      "display_name": "GPT",
+      "model_id": "openai/gpt-4.1",
+      "temperature": 0,
+      "color": "#10A37F"
+    },
+    {
+      "slot": "grok",
+      "display_name": "Grok",
+      "model_id": "x-ai/grok-3",
+      "temperature": 0,
+      "color": "#F59E0B"
+    },
+    {
+      "slot": "claude",
+      "display_name": "Claude",
+      "model_id": "anthropic/claude-sonnet-4",
+      "temperature": 0,
+      "color": "#D97757"
+    }
+  ]
+}

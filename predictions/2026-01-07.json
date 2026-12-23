@@ -1,0 +1,107 @@
+{
+  "as_of_date": "2026-01-07",
+  "as_of_spy_close": 621.0161,
+  "as_of_spy_pct_change": 0.9614,
+  "created_at_utc": "2026-12-23T20:01:40Z",
+  "day_number": 8,
+  "mode": "mock",
+  "packet_path": "data/packets/2026-01-07.json",
+  "packet_sha256": "4b59b250966421f689fb937dac525379b3c5c85942194962d2a49503fc0c0692",
+  "predictions": {
+    "claude": {
+      "confidence": 56,
+      "direction": "UP",
+      "display_name": "Claude",
+      "latency_ms": 1,
+      "model_id": "anthropic/claude-sonnet-4",
+      "p_up": 0.56,
+      "raw_model": "mock:anthropic/claude-sonnet-4",
+      "reason": "Balanced breadth around SPY's +0.96% session and stable macro yields suggest a mild upward drift.",
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "gemini": {
+      "confidence": 53,
+      "direction": "UP",
+      "display_name": "Gemini",
+      "latency_ms": 1,
+      "model_id": "google/gemini-2.5-pro",
+      "p_up": 0.53,
+      "raw_model": "mock:google/gemini-2.5-pro",
+      "reason": "SPY closed +0.96% with VIX at 18.0, favoring steady follow-through on the next session.",
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "gpt": {
+      "confidence": 69,
+      "direction": "UP",
+      "display_name": "GPT",
+      "latency_ms": 1,
+      "model_id": "openai/gpt-4.1",
+      "p_up": 0.69,
+      "raw_model": "mock:openai/gpt-4.1",
+      "reason": "Recent 20-day SPY trend (+0.96% today) and contained volatility (VIX 18.0) lean constructive.",
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "grok": {
+      "confidence": 62,
+      "direction": "UP",
+      "display_name": "Grok",
+      "latency_ms": 1,
+      "model_id": "x-ai/grok-3",
+      "p_up": 0.62,
+      "raw_model": "mock:x-ai/grok-3",
+      "reason": "Momentum into the 2026-01-07 close (+0.96%) and firm risk tone support another push higher.",
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  "prompt_version": "s1-v1",
+  "schema_version": "1.0",
+  "season": 1,
+  "season_name": "Season 1",
+  "settlement": {
+    "actual_close": 631.1669,
+    "actual_direction": "UP",
+    "actual_pct_change": 1.6345,
+    "prev_close": 621.0161,
+    "results": {
+      "claude": {
+        "brier": 0.1936,
+        "correct": true,
+        "outcome": "WIN"
+      },
+      "gemini": {
+        "brier": 0.2209,
+        "correct": true,
+        "outcome": "WIN"
+      },
+      "gpt": {
+        "brier": 0.0961,
+        "correct": true,
+        "outcome": "WIN"
+      },
+      "grok": {
+        "brier": 0.1444,
+        "correct": true,
+        "outcome": "WIN"
+      }
+    },
+    "settled_at_utc": "2026-12-23T20:01:40Z",
+    "status": "SETTLED"
+  },
+  "target_date": "2026-01-08"
+}

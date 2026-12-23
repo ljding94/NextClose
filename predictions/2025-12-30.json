@@ -1,0 +1,107 @@
+{
+  "as_of_date": "2025-12-30",
+  "as_of_spy_close": 585.1076,
+  "as_of_spy_pct_change": -0.9352,
+  "created_at_utc": "2026-12-23T20:01:40Z",
+  "day_number": 3,
+  "mode": "mock",
+  "packet_path": "data/packets/2025-12-30.json",
+  "packet_sha256": "1416d6e344706cce568841c96500ce22c1ab617b56b4e22a2c56ad6948e59cc7",
+  "predictions": {
+    "claude": {
+      "confidence": 57,
+      "direction": "UP",
+      "display_name": "Claude",
+      "latency_ms": 1,
+      "model_id": "anthropic/claude-sonnet-4",
+      "p_up": 0.57,
+      "raw_model": "mock:anthropic/claude-sonnet-4",
+      "reason": "Balanced breadth around SPY's -0.94% session and stable macro yields suggest a mild upward drift.",
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "gemini": {
+      "confidence": 77,
+      "direction": "DOWN",
+      "display_name": "Gemini",
+      "latency_ms": 1,
+      "model_id": "google/gemini-2.5-pro",
+      "p_up": 0.23,
+      "raw_model": "mock:google/gemini-2.5-pro",
+      "reason": "SPY closed -0.94% with VIX at 18.9, pointing toward modest mean-reversion pressure tomorrow.",
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "gpt": {
+      "confidence": 73,
+      "direction": "UP",
+      "display_name": "GPT",
+      "latency_ms": 1,
+      "model_id": "openai/gpt-4.1",
+      "p_up": 0.73,
+      "raw_model": "mock:openai/gpt-4.1",
+      "reason": "Recent 20-day SPY trend (-0.94% today) and contained volatility (VIX 18.9) lean constructive.",
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "grok": {
+      "confidence": 65,
+      "direction": "DOWN",
+      "display_name": "Grok",
+      "latency_ms": 1,
+      "model_id": "x-ai/grok-3",
+      "p_up": 0.35,
+      "raw_model": "mock:x-ai/grok-3",
+      "reason": "Short-term exhaustion after -0.94% SPY action and macro event risk favor a pullback.",
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  "prompt_version": "s1-v1",
+  "schema_version": "1.0",
+  "season": 1,
+  "season_name": "Season 1",
+  "settlement": {
+    "actual_close": 592.2505,
+    "actual_direction": "UP",
+    "actual_pct_change": 1.2208,
+    "prev_close": 585.1076,
+    "results": {
+      "claude": {
+        "brier": 0.1849,
+        "correct": true,
+        "outcome": "WIN"
+      },
+      "gemini": {
+        "brier": 0.5929,
+        "correct": false,
+        "outcome": "LOSS"
+      },
+      "gpt": {
+        "brier": 0.0729,
+        "correct": true,
+        "outcome": "WIN"
+      },
+      "grok": {
+        "brier": 0.4225,
+        "correct": false,
+        "outcome": "LOSS"
+      }
+    },
+    "settled_at_utc": "2026-12-23T20:01:40Z",
+    "status": "SETTLED"
+  },
+  "target_date": "2025-12-31"
+}

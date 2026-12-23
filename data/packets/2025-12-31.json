@@ -1,0 +1,217 @@
+{
+  "packet_sha256": "5f77611a8339f2a5ee13af810c811e20f3ffcd8452ac96d23d1bd983a47532c1",
+  "payload": {
+    "as_of_date": "2025-12-31",
+    "headlines": [
+      {
+        "published": "2025-12-31T20:30:00Z",
+        "source": "Mock FX Brief",
+        "title": "US dollar index consolidates against major peers ahead of inflation print"
+      },
+      {
+        "published": "2025-12-31T20:30:00Z",
+        "source": "Mock Equity Watch",
+        "title": "Corporate guidance revisions point to resilient margins across industrials"
+      },
+      {
+        "published": "2025-12-31T20:30:00Z",
+        "source": "Mock Digital Assets",
+        "title": "Bitcoin tracks broader risk appetite as institutional ETF flows normalize"
+      },
+      {
+        "published": "2025-12-31T20:30:00Z",
+        "source": "Mock Credit Desk",
+        "title": "Credit spreads stay contained despite heavier investment-grade issuance"
+      },
+      {
+        "published": "2025-12-31T20:30:00Z",
+        "source": "Mock MarketWire",
+        "title": "US equities finish mixed as Treasury yields steady ahead of macro releases"
+      },
+      {
+        "published": "2025-12-31T20:30:00Z",
+        "source": "Mock Finance Daily",
+        "title": "Semiconductor and cloud leaders set the pace in afternoon S&P 500 volume"
+      },
+      {
+        "published": "2025-12-31T20:30:00Z",
+        "source": "Mock Macro Desk",
+        "title": "Federal Reserve officials emphasize data-dependent policy path in remarks"
+      },
+      {
+        "published": "2025-12-31T20:30:00Z",
+        "source": "Mock Commodities",
+        "title": "Crude oil trades near weekly pivot as inventory expectations tighten"
+      }
+    ],
+    "macro": {
+      "BTC": {
+        "as_of": "2025-12-31",
+        "close": 92086.9175,
+        "name": "Bitcoin (USD)",
+        "pct_change": -0.7945,
+        "symbol": "BTC-USD"
+      },
+      "DXY": {
+        "as_of": "2025-12-31",
+        "close": 103.9813,
+        "name": "US Dollar Index",
+        "pct_change": 1.0467,
+        "symbol": "DX-Y.NYB"
+      },
+      "TNX": {
+        "as_of": "2025-12-31",
+        "close": 4.293,
+        "name": "10Y US Treasury Yield",
+        "pct_change": 1.2105,
+        "symbol": "^TNX"
+      },
+      "VIX": {
+        "as_of": "2025-12-31",
+        "close": 15.3242,
+        "name": "CBOE Volatility Index",
+        "pct_change": -1.4177,
+        "symbol": "^VIX"
+      },
+      "WTI": {
+        "as_of": "2025-12-31",
+        "close": 69.7069,
+        "name": "WTI Crude Oil",
+        "pct_change": 0.8322,
+        "symbol": "CL=F"
+      }
+    },
+    "market_close_et": "16:00",
+    "next_trading_day": "2026-01-02",
+    "settlement_basis": "adjusted_close",
+    "spy_history": [
+      {
+        "close": 584.501,
+        "date": "2025-12-03",
+        "pct_change": 0.078
+      },
+      {
+        "close": 592.0448,
+        "date": "2025-12-04",
+        "pct_change": 1.2906
+      },
+      {
+        "close": 600.1716,
+        "date": "2025-12-05",
+        "pct_change": 1.3727
+      },
+      {
+        "close": 593.9932,
+        "date": "2025-12-08",
+        "pct_change": -1.0294
+      },
+      {
+        "close": 597.4433,
+        "date": "2025-12-09",
+        "pct_change": 0.5808
+      },
+      {
+        "close": 593.2613,
+        "date": "2025-12-10",
+        "pct_change": -0.7
+      },
+      {
+        "close": 597.9454,
+        "date": "2025-12-11",
+        "pct_change": 0.7896
+      },
+      {
+        "close": 595.5276,
+        "date": "2025-12-12",
+        "pct_change": -0.4044
+      },
+      {
+        "close": 589.7991,
+        "date": "2025-12-15",
+        "pct_change": -0.9619
+      },
+      {
+        "close": 586.047,
+        "date": "2025-12-16",
+        "pct_change": -0.6362
+      },
+      {
+        "close": 584.5914,
+        "date": "2025-12-17",
+        "pct_change": -0.2484
+      },
+      {
+        "close": 586.1277,
+        "date": "2025-12-18",
+        "pct_change": 0.2628
+      },
+      {
+        "close": 595.6119,
+        "date": "2025-12-19",
+        "pct_change": 1.6181
+      },
+      {
+        "close": 588.7826,
+        "date": "2025-12-22",
+        "pct_change": -1.1466
+      },
+      {
+        "close": 590.8236,
+        "date": "2025-12-23",
+        "pct_change": 0.3466
+      },
+      {
+        "close": 597.6268,
+        "date": "2025-12-24",
+        "pct_change": 1.1515
+      },
+      {
+        "close": 598.1451,
+        "date": "2025-12-26",
+        "pct_change": 0.0867
+      },
+      {
+        "close": 590.6312,
+        "date": "2025-12-29",
+        "pct_change": -1.2562
+      },
+      {
+        "close": 585.1076,
+        "date": "2025-12-30",
+        "pct_change": -0.9352
+      },
+      {
+        "close": 592.2505,
+        "date": "2025-12-31",
+        "pct_change": 1.2208
+      }
+    ],
+    "spy_latest": {
+      "close": 592.2505,
+      "date": "2025-12-31",
+      "pct_change": 1.2208
+    },
+    "ticker": "SPY",
+    "tomorrow_calendar": [
+      {
+        "category": "macro",
+        "event": "Nonfarm Payrolls & Unemployment Rate",
+        "importance": "high",
+        "time_et": "08:30"
+      },
+      {
+        "category": "macro",
+        "event": "University of Michigan Consumer Sentiment",
+        "importance": "medium",
+        "time_et": "10:00"
+      }
+    ]
+  },
+  "schema_version": "1.0",
+  "sources": {
+    "calendar": "mock",
+    "headlines": "mock",
+    "macro": "mock",
+    "spy": "mock"
+  }
+}
