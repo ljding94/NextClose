@@ -703,8 +703,10 @@ def build_daily_packet(
             lookback_days=lookback_days,
             massive_client=massive_client,
         )
-        macro, macro_src = fetch_macro_snapshot(trading_day)
-        calendar = load_tomorrow_calendar(target_day, base_dir=base_dir)
+        effective_as_of = date.fromisoformat(spy_history[-1]["date"])
+        effective_target = next_trading_day(effective_as_of)
+        macro, macro_src = fetch_macro_snapshot(effective_as_of)
+        calendar = load_tomorrow_calendar(effective_target, base_dir=base_dir)
         headlines, hl_src = fetch_market_headlines(max_items=max_headlines)
         sources = {
             "spy": spy_src,

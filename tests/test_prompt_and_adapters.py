@@ -122,7 +122,11 @@ class TestPromptAndAdapters(unittest.TestCase):
             },
         )
         sess = _FakeHttpSession(fake_resp)
-        adapter = OpenRouterAdapter(api_key="or-secret-test-key", session=sess)  # type: ignore[arg-type]
+        adapter = OpenRouterAdapter(
+            api_key="or-secret-test-key",
+            reasoning_effort="low",
+            session=sess,  # type: ignore[arg-type]
+        )
         result = adapter.predict(slot, msgs, packet)
 
         self.assertEqual(result.prediction.direction, "DOWN")
@@ -132,6 +136,7 @@ class TestPromptAndAdapters(unittest.TestCase):
         self.assertEqual(sess.last_call["headers"]["Authorization"], "Bearer or-secret-test-key")
         self.assertEqual(sess.last_call["json"]["model"], "anthropic/claude-sonnet-4")
         self.assertEqual(sess.last_call["json"]["temperature"], 0.0)
+        self.assertEqual(sess.last_call["json"]["reasoning"], {"effort": "low"})
         self.assertEqual(sess.last_call["json"]["messages"], msgs)
 
     def test_openrouter_adapter_requires_key(self) -> None:

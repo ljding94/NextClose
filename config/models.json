@@ -8,34 +8,35 @@
   "provider": "openrouter",
   "openrouter_endpoint": "https://openrouter.ai/api/v1/chat/completions",
   "temperature": 0,
-  "max_tokens": 256,
+  "max_tokens": 2048,
+  "reasoning_effort": "low",
   "timeout_seconds": 60,
   "slots": [
     {
       "slot": "gemini",
       "display_name": "Gemini",
-      "model_id": "google/gemini-2.5-pro",
+      "model_id": "google/gemini-helium",
       "temperature": 0,
       "color": "#4285F4"
     },
     {
       "slot": "gpt",
       "display_name": "GPT",
-      "model_id": "openai/gpt-4.1",
+      "model_id": "openai/gpt-6.2-sol",
       "temperature": 0,
       "color": "#10A37F"
     },
     {
       "slot": "grok",
       "display_name": "Grok",
-      "model_id": "x-ai/grok-3",
+      "model_id": "x-ai/grok-4.7",
       "temperature": 0,
       "color": "#F59E0B"
     },
     {
       "slot": "claude",
       "display_name": "Claude",
-      "model_id": "anthropic/claude-sonnet-4",
+      "model_id": "anthropic/claude-sonnet-5.6",
       "temperature": 0,
       "color": "#D97757"
     }

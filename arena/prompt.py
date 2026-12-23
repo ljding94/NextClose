@@ -13,7 +13,7 @@ REQUIRED_KEYS = frozenset({"direction", "confidence", "reason"})
 VALID_DIRECTIONS = frozenset({"UP", "DOWN"})
 MIN_CONFIDENCE = 50
 MAX_CONFIDENCE = 100
-MAX_REASON_LENGTH = 240
+MAX_REASON_LENGTH = 400
 
 
 class PredictionValidationError(ValueError):
@@ -49,7 +49,7 @@ SYSTEM_PROMPT = (
     "Output ONLY a single raw JSON object with NO markdown fences, NO extra keys, "
     "and NO surrounding text:\n"
     '{"direction": "UP" | "DOWN", "confidence": <integer 50..100>, '
-    '"reason": "<one concise sentence referencing the packet data>"}'
+    '"reason": "<one concise sentence under 220 chars referencing the packet data>"}'
 )
 
 

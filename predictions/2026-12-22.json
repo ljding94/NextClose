@@ -1,0 +1,162 @@
+{
+  "as_of_date": "2026-12-22",
+  "as_of_spy_close": 728.7,
+  "as_of_spy_pct_change": -0.3801,
+  "created_at_utc": "2026-12-23T20:13:42Z",
+  "day_number": 1,
+  "mode": "live",
+  "packet_path": "data/packets/2026-12-22.json",
+  "packet_sha256": "aaa2d3a0abb50c204124720968115a2bf22f546ec671cd6d630972fb121173fb",
+  "predictions": {
+    "claude": {
+      "confidence": 53,
+      "direction": "UP",
+      "display_name": "Claude",
+      "latency_ms": 2933,
+      "model_id": "anthropic/claude-sonnet-5.6",
+      "p_up": 0.53,
+      "raw_model": "anthropic/claude-sonnet-5.6",
+      "reason": "Mild pre-holiday lean after a small 0.38% dip, with VIX at 17 and a recent rebound; excluded the Dec 23 inflation headline because it postdates the Dec 22 close (look-ahead leak).",
+      "usage": {
+        "completion_tokens": 286,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 187
+        },
+        "cost": 0.006958,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00286,
+          "upstream_inference_cost": 0.006958,
+          "upstream_inference_prompt_cost": 0.004098
+        },
+        "is_byok": false,
+        "prompt_tokens": 2049,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2335
+      }
+    },
+    "gemini": {
+      "confidence": 68,
+      "direction": "DOWN",
+      "display_name": "Gemini",
+      "latency_ms": 4446,
+      "model_id": "google/gemini-helium",
+      "p_up": 0.32,
+      "raw_model": "google/gemini-helium",
+      "reason": "Hot core inflation hitting a three-year high, WTI oil jumping 2.93% to $84.34, and 10Y yields at 5.01% weigh on SPY after its recent rally and 0.38% pullback to 728.70.",
+      "usage": {
+        "completion_tokens": 748,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 665
+        },
+        "cost": 0.0083655,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00561,
+          "upstream_inference_cost": 0.0083655,
+          "upstream_inference_prompt_cost": 0.0027555
+        },
+        "is_byok": false,
+        "prompt_tokens": 1837,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2585
+      }
+    },
+    "gpt": {
+      "confidence": 55,
+      "direction": "DOWN",
+      "display_name": "GPT",
+      "latency_ms": 1850,
+      "model_id": "openai/gpt-6.2-sol",
+      "p_up": 0.45,
+      "raw_model": "openai/gpt-6.2-sol",
+      "reason": "SPY’s four-session rally stalled with a 0.38% decline, while WTI rose 2.93% and the latest 10-year Treasury yield stood at 5.01%.",
+      "usage": {
+        "completion_tokens": 60,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.0040585,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.0006,
+          "upstream_inference_cost": 0.0040585,
+          "upstream_inference_prompt_cost": 0.0034585
+        },
+        "is_byok": false,
+        "prompt_tokens": 1384,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 1381,
+          "cache_write_tokens_details": {
+            "ttl_12h_tokens": 0,
+            "ttl_30m_tokens": 1381
+          },
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 1444
+      }
+    },
+    "grok": {
+      "confidence": 64,
+      "direction": "DOWN",
+      "display_name": "Grok",
+      "latency_ms": 6701,
+      "model_id": "x-ai/grok-4.7",
+      "p_up": 0.36,
+      "raw_model": "x-ai/grok-4.7",
+      "reason": "Core inflation at a 3-year high, 10Y yield at 5.01%, and WTI +2.9% pressure SPY after a sharp rebound and a -0.38% close at 728.70.",
+      "usage": {
+        "completion_tokens": 569,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 506
+        },
+        "cost": 0.007264,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.003414,
+          "upstream_inference_cost": 0.007264,
+          "upstream_inference_prompt_cost": 0.00385
+        },
+        "is_byok": false,
+        "prompt_tokens": 2789,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 1152,
+          "video_tokens": 0
+        },
+        "total_tokens": 3358
+      }
+    }
+  },
+  "prompt_version": "s1-v1",
+  "schema_version": "1.0",
+  "season": 1,
+  "season_name": "Season 1",
+  "settlement": {
+    "actual_close": null,
+    "actual_direction": null,
+    "actual_pct_change": null,
+    "prev_close": 728.7,
+    "results": {},
+    "settled_at_utc": null,
+    "status": "PENDING"
+  },
+  "target_date": "2026-12-23"
+}

@@ -73,7 +73,8 @@ class OpenRouterAdapter(ModelAdapter):
         api_key: str | None = None,
         *,
         endpoint: str = DEFAULT_OPENROUTER_ENDPOINT,
-        max_tokens: int = 256,
+        max_tokens: int = 2048,
+        reasoning_effort: str | None = None,
         timeout_seconds: float = 60.0,
         session: requests.Session | None = None,
         fallback_env_paths: Sequence[Path] | None = None,
@@ -88,6 +89,7 @@ class OpenRouterAdapter(ModelAdapter):
         self._api_key = resolved_key
         self.endpoint = endpoint
         self.max_tokens = int(max_tokens)
+        self.reasoning_effort = reasoning_effort
         self.timeout_seconds = float(timeout_seconds)
         self._session = session or requests.Session()
 
@@ -109,6 +111,8 @@ class OpenRouterAdapter(ModelAdapter):
             "max_tokens": self.max_tokens,
             "response_format": {"type": "json_object"},
         }
+        if self.reasoning_effort:
+            payload["reasoning"] = {"effort": self.reasoning_effort}
 
         t0 = time.monotonic()
         try:
@@ -118,15 +122,25 @@ class OpenRouterAdapter(ModelAdapter):
                 json=payload,
                 timeout=self.timeout_seconds,
             )
-            # If a provider rejects response_format, retry once without it.
-            if resp.status_code == 400 and "response_format" in (resp.text or "").lower():
-                payload_no_fmt = {k: v for k, v in payload.items() if k != "response_format"}
-                resp = self._session.post(
-                    self.endpoint,
-                    headers=headers,
-                    json=payload_no_fmt,
-                    timeout=self.timeout_seconds,
-                )
+            # If a provider rejects optional params, retry once with offending keys dropped.
+            if resp.status_code == 400:
+                err_lower = (resp.text or "").lower()
+                retry_payload = dict(payload)
+                changed = False
+                for opt_key in ("response_format", "temperature", "reasoning"):
+                    if opt_key in err_lower and opt_key in retry_payload:
+                        retry_payload.pop(opt_key)
+                        changed = True
+                if changed:
+                    resp = self._session.post(
+                        self.endpoint,
+                        headers=headers,
+                        json=retry_payload,
+                        timeout=self.timeout_seconds,
+                    )
+            if resp.status_code >= 400:
+                body_snippet = _redact_secret((resp.text or "")[:300], self._api_key)
+                raise RuntimeError(f"HTTP {resp.status_code}: {body_snippet}")
             resp.raise_for_status()
             data = resp.json()
         except Exception as exc:
@@ -146,6 +160,12 @@ class OpenRouterAdapter(ModelAdapter):
             # Handle structured text blocks if a provider returns content parts.
             content = "".join(
                 part.get("text", "") for part in content if isinstance(part, dict)
+            )
+        if not isinstance(content, str) or not content.strip():
+            finish_reason = choices[0].get("finish_reason")
+            raise RuntimeError(
+                f"OpenRouter returned empty content for slot '{slot.slot}' "
+                f"({slot.model_id}, finish_reason={finish_reason!r})"
             )
 
         prediction = parse_and_validate_prediction(content)

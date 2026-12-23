@@ -346,7 +346,8 @@ def run_day(
     else:
         active_adapter = OpenRouterAdapter(
             endpoint=str(config.get("openrouter_endpoint", "https://openrouter.ai/api/v1/chat/completions")),
-            max_tokens=int(config.get("max_tokens", 256)),
+            max_tokens=int(config.get("max_tokens", 2048)),
+            reasoning_effort=config.get("reasoning_effort"),
             timeout_seconds=float(config.get("timeout_seconds", 60)),
         )
 

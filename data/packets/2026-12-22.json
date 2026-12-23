@@ -1,0 +1,204 @@
+{
+  "packet_sha256": "aaa2d3a0abb50c204124720968115a2bf22f546ec671cd6d630972fb121173fb",
+  "payload": {
+    "as_of_date": "2026-12-22",
+    "headlines": [
+      {
+        "published": "Wed, 23 Dec 2026 15:16:06 GMT",
+        "source": "CNBC Markets",
+        "title": "Core inflation accelerated to a three-year high, Fed’s preferred measure shows"
+      },
+      {
+        "published": "Wed, 23 Dec 2026 05:07:39 GMT",
+        "source": "CNBC Markets",
+        "title": "Japan’s megabanks are betting billions on India’s credit boom"
+      },
+      {
+        "published": "Tue, 22 Dec 2026 02:48:32 GMT",
+        "source": "CNBC Markets",
+        "title": "China's record-low bond yields are stoking worries of a Japan-style stagnation"
+      },
+      {
+        "published": "Fri, 18 Dec 2026 03:58:03 GMT",
+        "source": "CNBC Markets",
+        "title": "Japan raises rates to fresh 31-year high as core inflation surges to highest in a year"
+      },
+      {
+        "published": "Thu, 17 Dec 2026 15:09:51 GMT",
+        "source": "CNBC Markets",
+        "title": "European Central Bank follows Fed with rate hike after surprise UK hold"
+      },
+      {
+        "published": "Thu, 17 Dec 2026 08:56:23 GMT",
+        "source": "CNBC Markets",
+        "title": "Modi’s mega trade deals could turn India into a $2 trillion export powerhouse"
+      },
+      {
+        "published": "Thu, 17 Dec 2026 03:52:12 GMT",
+        "source": "CNBC Markets",
+        "title": "Singapore non-oil exports growth plunges in November, missing expectations by a wide margin"
+      },
+      {
+        "published": "Thu, 17 Dec 2026 00:01:01 GMT",
+        "source": "CNBC Markets",
+        "title": "Europe’s major central banks poised to follow the Fed with year-end rate hikes"
+      }
+    ],
+    "macro": {
+      "BTC": {
+        "as_of": "2026-12-22",
+        "close": 47983.5195,
+        "name": "Bitcoin (USD)",
+        "pct_change": 6.6672,
+        "symbol": "BTC-USD"
+      },
+      "DXY": {
+        "as_of": "2026-12-21",
+        "close": 106.16,
+        "name": "US Dollar Index",
+        "pct_change": -0.1223,
+        "symbol": "DX-Y.NYB"
+      },
+      "TNX": {
+        "as_of": "2026-12-21",
+        "close": 5.01,
+        "name": "10Y US Treasury Yield",
+        "pct_change": 0.6226,
+        "symbol": "^TNX"
+      },
+      "VIX": {
+        "as_of": "2026-12-21",
+        "close": 17.0,
+        "name": "CBOE Volatility Index",
+        "pct_change": -2.2427,
+        "symbol": "^VIX"
+      },
+      "WTI": {
+        "as_of": "2026-12-22",
+        "close": 84.34,
+        "name": "WTI Crude Oil",
+        "pct_change": 2.929,
+        "symbol": "CL=F"
+      }
+    },
+    "market_close_et": "16:00",
+    "next_trading_day": "2026-12-23",
+    "settlement_basis": "adjusted_close",
+    "spy_history": [
+      {
+        "close": 718.78,
+        "date": "2026-11-24",
+        "pct_change": -0.486
+      },
+      {
+        "close": 716.7,
+        "date": "2026-11-25",
+        "pct_change": -0.2894
+      },
+      {
+        "close": 728.32,
+        "date": "2026-11-27",
+        "pct_change": 1.6213
+      },
+      {
+        "close": 732.92,
+        "date": "2026-11-30",
+        "pct_change": 0.6316
+      },
+      {
+        "close": 739.05,
+        "date": "2026-12-01",
+        "pct_change": 0.8364
+      },
+      {
+        "close": 738.86,
+        "date": "2026-12-02",
+        "pct_change": -0.0257
+      },
+      {
+        "close": 739.18,
+        "date": "2026-12-03",
+        "pct_change": 0.0433
+      },
+      {
+        "close": 728.08,
+        "date": "2026-12-04",
+        "pct_change": -1.5017
+      },
+      {
+        "close": 721.14,
+        "date": "2026-12-07",
+        "pct_change": -0.9532
+      },
+      {
+        "close": 724.36,
+        "date": "2026-12-08",
+        "pct_change": 0.4465
+      },
+      {
+        "close": 724.75,
+        "date": "2026-12-09",
+        "pct_change": 0.0538
+      },
+      {
+        "close": 703.5,
+        "date": "2026-12-10",
+        "pct_change": -2.932
+      },
+      {
+        "close": 705.29,
+        "date": "2026-12-11",
+        "pct_change": 0.2544
+      },
+      {
+        "close": 697.43,
+        "date": "2026-12-14",
+        "pct_change": -1.1144
+      },
+      {
+        "close": 688.57,
+        "date": "2026-12-15",
+        "pct_change": -1.2704
+      },
+      {
+        "close": 696.15,
+        "date": "2026-12-16",
+        "pct_change": 1.1008
+      },
+      {
+        "close": 719.14,
+        "date": "2026-12-17",
+        "pct_change": 3.3024
+      },
+      {
+        "close": 727.39,
+        "date": "2026-12-18",
+        "pct_change": 1.1472
+      },
+      {
+        "close": 731.48,
+        "date": "2026-12-21",
+        "pct_change": 0.5623
+      },
+      {
+        "close": 728.7,
+        "date": "2026-12-22",
+        "pct_change": -0.3801
+      }
+    ],
+    "spy_latest": {
+      "close": 728.7,
+      "date": "2026-12-22",
+      "pct_change": -0.3801
+    },
+    "ticker": "SPY",
+    "tomorrow_calendar": []
+  },
+  "schema_version": "1.0",
+  "sources": {
+    "calendar": "empty",
+    "headlines": "rss:CNBC Markets,CNBC Top News,MarketWatch",
+    "macro": "yfinance",
+    "spy": "massive"
+  }
+}

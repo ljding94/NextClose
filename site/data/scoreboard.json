@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "generated_at_utc": "2026-12-23T20:01:40Z",
-  "mode": "mock",
+  "generated_at_utc": "2026-12-23T20:13:42Z",
+  "mode": "live",
   "season": 1,
   "season_name": "Season 1",
   "benchmark_ticker": "SPY",
@@ -10,24 +10,24 @@
   "prompt_version": "s1-v1",
   "disclaimer": "AI Market Arena is a blind daily prediction experiment for research and benchmarking only — not financial advice.",
   "summary": {
-    "total_days": 10,
-    "settled_days": 9,
+    "total_days": 1,
+    "settled_days": 0,
     "void_days": 0,
     "pending_days": 1,
-    "base_rate_up": 0.777778,
-    "climatology_brier": 0.172839
+    "base_rate_up": null,
+    "climatology_brier": null
   },
   "latest": {
-    "day_number": 10,
-    "as_of_date": "2026-01-09",
-    "target_date": "2026-01-12",
-    "created_at_utc": "2026-12-23T20:01:40Z",
-    "mode": "mock",
+    "day_number": 1,
+    "as_of_date": "2026-12-22",
+    "target_date": "2026-12-23",
+    "created_at_utc": "2026-12-23T20:13:42Z",
+    "mode": "live",
     "prompt_version": "s1-v1",
-    "packet_path": "data/packets/2026-01-09.json",
-    "packet_sha256": "e7243c4a01baca0e4360ce3058753bdce99dbe5803fcbb1f5889527efa28a486",
-    "as_of_spy_close": 636.0064,
-    "as_of_spy_pct_change": 0.7668,
+    "packet_path": "data/packets/2026-12-22.json",
+    "packet_sha256": "aaa2d3a0abb50c204124720968115a2bf22f546ec671cd6d630972fb121173fb",
+    "as_of_spy_close": 728.7,
+    "as_of_spy_pct_change": -0.3801,
     "status": "PENDING",
     "actual_close": null,
     "actual_pct_change": null,
@@ -36,12 +36,12 @@
       {
         "slot": "gemini",
         "display_name": "Gemini",
-        "model_id": "google/gemini-2.5-pro",
+        "model_id": "google/gemini-helium",
         "color": "#4285F4",
         "direction": "DOWN",
         "confidence": 68,
         "p_up": 0.32,
-        "reason": "SPY closed +0.77% with VIX at 14.5, pointing toward modest mean-reversion pressure tomorrow.",
+        "reason": "Hot core inflation hitting a three-year high, WTI oil jumping 2.93% to $84.34, and 10Y yields at 5.01% weigh on SPY after its recent rally and 0.38% pullback to 728.70.",
         "outcome": "PENDING",
         "correct": null,
         "brier": null
@@ -49,12 +49,12 @@
       {
         "slot": "gpt",
         "display_name": "GPT",
-        "model_id": "openai/gpt-4.1",
+        "model_id": "openai/gpt-6.2-sol",
         "color": "#10A37F",
         "direction": "DOWN",
-        "confidence": 62,
-        "p_up": 0.38,
-        "reason": "Macro cross-currents with VIX at 14.5 after today's +0.77% SPY move tilt risk slightly lower.",
+        "confidence": 55,
+        "p_up": 0.45,
+        "reason": "SPY’s four-session rally stalled with a 0.38% decline, while WTI rose 2.93% and the latest 10-year Treasury yield stood at 5.01%.",
         "outcome": "PENDING",
         "correct": null,
         "brier": null
@@ -62,12 +62,12 @@
       {
         "slot": "grok",
         "display_name": "Grok",
-        "model_id": "x-ai/grok-3",
+        "model_id": "x-ai/grok-4.7",
         "color": "#F59E0B",
-        "direction": "UP",
-        "confidence": 77,
-        "p_up": 0.77,
-        "reason": "Momentum into the 2026-01-09 close (+0.77%) and firm risk tone support another push higher.",
+        "direction": "DOWN",
+        "confidence": 64,
+        "p_up": 0.36,
+        "reason": "Core inflation at a 3-year high, 10Y yield at 5.01%, and WTI +2.9% pressure SPY after a sharp rebound and a -0.38% close at 728.70.",
         "outcome": "PENDING",
         "correct": null,
         "brier": null
@@ -75,12 +75,12 @@
       {
         "slot": "claude",
         "display_name": "Claude",
-        "model_id": "anthropic/claude-sonnet-4",
+        "model_id": "anthropic/claude-sonnet-5.6",
         "color": "#D97757",
         "direction": "UP",
-        "confidence": 58,
-        "p_up": 0.58,
-        "reason": "Balanced breadth around SPY's +0.77% session and stable macro yields suggest a mild upward drift.",
+        "confidence": 53,
+        "p_up": 0.53,
+        "reason": "Mild pre-holiday lean after a small 0.38% dip, with VIX at 17 and a recent rebound; excluded the Dec 23 inflation headline because it postdates the Dec 22 close (look-ahead leak).",
         "outcome": "PENDING",
         "correct": null,
         "brier": null
@@ -89,21 +89,21 @@
   },
   "models": [
     {
-      "id": "gemini",
-      "display_name": "Gemini",
+      "id": "claude",
+      "display_name": "Claude",
       "kind": "model",
-      "model_id": "google/gemini-2.5-pro",
-      "color": "#4285F4",
-      "wins": 8,
-      "losses": 1,
+      "model_id": "anthropic/claude-sonnet-5.6",
+      "color": "#D97757",
+      "wins": 0,
+      "losses": 0,
       "voids": 0,
-      "settled": 9,
-      "hit_rate": 0.888889,
-      "brier_score": 0.204056,
-      "brier_skill_score": -0.18061,
-      "streak": 6,
-      "streak_label": "W6",
-      "avg_confidence": 63.7,
+      "settled": 0,
+      "hit_rate": null,
+      "brier_score": null,
+      "brier_skill_score": null,
+      "streak": 0,
+      "streak_label": "—",
+      "avg_confidence": 53.0,
       "note": null,
       "rank": 1
     },
@@ -111,56 +111,56 @@
       "id": "gpt",
       "display_name": "GPT",
       "kind": "model",
-      "model_id": "openai/gpt-4.1",
+      "model_id": "openai/gpt-6.2-sol",
       "color": "#10A37F",
-      "wins": 7,
-      "losses": 2,
+      "wins": 0,
+      "losses": 0,
       "voids": 0,
-      "settled": 9,
-      "hit_rate": 0.777778,
-      "brier_score": 0.152278,
-      "brier_skill_score": 0.118963,
-      "streak": 7,
-      "streak_label": "W7",
-      "avg_confidence": 68.7,
+      "settled": 0,
+      "hit_rate": null,
+      "brier_score": null,
+      "brier_skill_score": null,
+      "streak": 0,
+      "streak_label": "—",
+      "avg_confidence": 55.0,
       "note": null,
       "rank": 2
+    },
+    {
+      "id": "gemini",
+      "display_name": "Gemini",
+      "kind": "model",
+      "model_id": "google/gemini-helium",
+      "color": "#4285F4",
+      "wins": 0,
+      "losses": 0,
+      "voids": 0,
+      "settled": 0,
+      "hit_rate": null,
+      "brier_score": null,
+      "brier_skill_score": null,
+      "streak": 0,
+      "streak_label": "—",
+      "avg_confidence": 68.0,
+      "note": null,
+      "rank": 3
     },
     {
       "id": "grok",
       "display_name": "Grok",
       "kind": "model",
-      "model_id": "x-ai/grok-3",
+      "model_id": "x-ai/grok-4.7",
       "color": "#F59E0B",
-      "wins": 5,
-      "losses": 4,
+      "wins": 0,
+      "losses": 0,
       "voids": 0,
-      "settled": 9,
-      "hit_rate": 0.555556,
-      "brier_score": 0.234522,
-      "brier_skill_score": -0.356877,
-      "streak": 2,
-      "streak_label": "W2",
-      "avg_confidence": 66.0,
-      "note": null,
-      "rank": 3
-    },
-    {
-      "id": "claude",
-      "display_name": "Claude",
-      "kind": "model",
-      "model_id": "anthropic/claude-sonnet-4",
-      "color": "#D97757",
-      "wins": 2,
-      "losses": 7,
-      "voids": 0,
-      "settled": 9,
-      "hit_rate": 0.222222,
-      "brier_score": 0.370278,
-      "brier_skill_score": -1.142323,
-      "streak": -1,
-      "streak_label": "L1",
-      "avg_confidence": 62.3,
+      "settled": 0,
+      "hit_rate": null,
+      "brier_score": null,
+      "brier_skill_score": null,
+      "streak": 0,
+      "streak_label": "—",
+      "avg_confidence": 64.0,
       "note": null,
       "rank": 4
     }
@@ -172,16 +172,16 @@
       "kind": "baseline",
       "model_id": "baseline/always-up",
       "color": "#64748B",
-      "wins": 7,
-      "losses": 2,
+      "wins": 0,
+      "losses": 0,
       "voids": 0,
-      "settled": 9,
-      "hit_rate": 0.777778,
-      "brier_score": 0.222222,
-      "brier_skill_score": -0.285713,
-      "streak": 7,
-      "streak_label": "W7",
-      "avg_confidence": 100.0,
+      "settled": 0,
+      "hit_rate": null,
+      "brier_score": null,
+      "brier_skill_score": null,
+      "streak": 0,
+      "streak_label": "—",
+      "avg_confidence": null,
       "note": "Always predicts UP with p_up = 1.0 (100% confidence)."
     },
     {
@@ -190,16 +190,16 @@
       "kind": "baseline",
       "model_id": "baseline/momentum",
       "color": "#94A3B8",
-      "wins": 7,
-      "losses": 2,
+      "wins": 0,
+      "losses": 0,
       "voids": 0,
-      "settled": 9,
-      "hit_rate": 0.777778,
-      "brier_score": 0.222222,
-      "brier_skill_score": -0.285713,
-      "streak": 6,
-      "streak_label": "W6",
-      "avg_confidence": 100.0,
+      "settled": 0,
+      "hit_rate": null,
+      "brier_score": null,
+      "brier_skill_score": null,
+      "streak": 0,
+      "streak_label": "—",
+      "avg_confidence": null,
       "note": "Momentum baseline: predicts tomorrow's direction equals today's SPY direction (p_up=1.0 or 0.0)."
     },
     {
@@ -211,161 +211,25 @@
       "wins": null,
       "losses": null,
       "voids": 0,
-      "settled": 9,
-      "hit_rate": 0.5,
-      "brier_score": 0.25,
-      "brier_skill_score": -0.446429,
+      "settled": 0,
+      "hit_rate": null,
+      "brier_score": null,
+      "brier_skill_score": null,
       "streak": 0,
       "streak_label": "—",
-      "avg_confidence": 50.0,
+      "avg_confidence": null,
       "note": "Analytical 50/50 benchmark: p_up = 0.50 every day (exact Brier = 0.25, expected Hit Rate = 50%)."
     }
   ],
-  "cumulative_series": [
-    {
-      "day_number": 1,
-      "as_of_date": "2025-12-26",
-      "target_date": "2025-12-29",
-      "actual_direction": "DOWN",
-      "actual_pct_change": -1.2562,
-      "wins": {
-        "gemini": 1,
-        "gpt": 0,
-        "grok": 0,
-        "claude": 0,
-        "always_up": 0,
-        "same_as_today": 0
-      }
-    },
-    {
-      "day_number": 2,
-      "as_of_date": "2025-12-29",
-      "target_date": "2025-12-30",
-      "actual_direction": "DOWN",
-      "actual_pct_change": -0.9352,
-      "wins": {
-        "gemini": 2,
-        "gpt": 0,
-        "grok": 0,
-        "claude": 0,
-        "always_up": 0,
-        "same_as_today": 1
-      }
-    },
-    {
-      "day_number": 3,
-      "as_of_date": "2025-12-30",
-      "target_date": "2025-12-31",
-      "actual_direction": "UP",
-      "actual_pct_change": 1.2208,
-      "wins": {
-        "gemini": 2,
-        "gpt": 1,
-        "grok": 0,
-        "claude": 1,
-        "always_up": 1,
-        "same_as_today": 1
-      }
-    },
-    {
-      "day_number": 4,
-      "as_of_date": "2025-12-31",
-      "target_date": "2026-01-02",
-      "actual_direction": "UP",
-      "actual_pct_change": 1.8101,
-      "wins": {
-        "gemini": 3,
-        "gpt": 2,
-        "grok": 1,
-        "claude": 1,
-        "always_up": 2,
-        "same_as_today": 2
-      }
-    },
-    {
-      "day_number": 5,
-      "as_of_date": "2026-01-02",
-      "target_date": "2026-01-05",
-      "actual_direction": "UP",
-      "actual_pct_change": 1.0023,
-      "wins": {
-        "gemini": 4,
-        "gpt": 3,
-        "grok": 2,
-        "claude": 1,
-        "always_up": 3,
-        "same_as_today": 3
-      }
-    },
-    {
-      "day_number": 6,
-      "as_of_date": "2026-01-05",
-      "target_date": "2026-01-06",
-      "actual_direction": "UP",
-      "actual_pct_change": 0.9996,
-      "wins": {
-        "gemini": 5,
-        "gpt": 4,
-        "grok": 3,
-        "claude": 1,
-        "always_up": 4,
-        "same_as_today": 4
-      }
-    },
-    {
-      "day_number": 7,
-      "as_of_date": "2026-01-06",
-      "target_date": "2026-01-07",
-      "actual_direction": "UP",
-      "actual_pct_change": 0.9614,
-      "wins": {
-        "gemini": 6,
-        "gpt": 5,
-        "grok": 3,
-        "claude": 1,
-        "always_up": 5,
-        "same_as_today": 5
-      }
-    },
-    {
-      "day_number": 8,
-      "as_of_date": "2026-01-07",
-      "target_date": "2026-01-08",
-      "actual_direction": "UP",
-      "actual_pct_change": 1.6345,
-      "wins": {
-        "gemini": 7,
-        "gpt": 6,
-        "grok": 4,
-        "claude": 2,
-        "always_up": 6,
-        "same_as_today": 6
-      }
-    },
-    {
-      "day_number": 9,
-      "as_of_date": "2026-01-08",
-      "target_date": "2026-01-09",
-      "actual_direction": "UP",
-      "actual_pct_change": 0.7668,
-      "wins": {
-        "gemini": 8,
-        "gpt": 7,
-        "grok": 5,
-        "claude": 2,
-        "always_up": 7,
-        "same_as_today": 7
-      }
-    }
-  ],
+  "cumulative_series": [],
   "history": [
     {
-      "day_number": 10,
-      "as_of_date": "2026-01-09",
-      "target_date": "2026-01-12",
-      "packet_sha256": "e7243c4a01baca0e4360ce3058753bdce99dbe5803fcbb1f5889527efa28a486",
-      "as_of_spy_close": 636.0064,
-      "as_of_spy_pct_change": 0.7668,
+      "day_number": 1,
+      "as_of_date": "2026-12-22",
+      "target_date": "2026-12-23",
+      "packet_sha256": "aaa2d3a0abb50c204124720968115a2bf22f546ec671cd6d630972fb121173fb",
+      "as_of_spy_close": 728.7,
+      "as_of_spy_pct_change": -0.3801,
       "status": "PENDING",
       "actual_close": null,
       "actual_pct_change": null,
@@ -375,487 +239,37 @@
           "direction": "DOWN",
           "confidence": 68,
           "p_up": 0.32,
-          "reason": "SPY closed +0.77% with VIX at 14.5, pointing toward modest mean-reversion pressure tomorrow.",
+          "reason": "Hot core inflation hitting a three-year high, WTI oil jumping 2.93% to $84.34, and 10Y yields at 5.01% weigh on SPY after its recent rally and 0.38% pullback to 728.70.",
           "outcome": "PENDING",
           "correct": null,
           "brier": null
         },
         "gpt": {
-          "direction": "DOWN",
-          "confidence": 62,
-          "p_up": 0.38,
-          "reason": "Macro cross-currents with VIX at 14.5 after today's +0.77% SPY move tilt risk slightly lower.",
-          "outcome": "PENDING",
-          "correct": null,
-          "brier": null
-        },
-        "grok": {
-          "direction": "UP",
-          "confidence": 77,
-          "p_up": 0.77,
-          "reason": "Momentum into the 2026-01-09 close (+0.77%) and firm risk tone support another push higher.",
-          "outcome": "PENDING",
-          "correct": null,
-          "brier": null
-        },
-        "claude": {
-          "direction": "UP",
-          "confidence": 58,
-          "p_up": 0.58,
-          "reason": "Balanced breadth around SPY's +0.77% session and stable macro yields suggest a mild upward drift.",
-          "outcome": "PENDING",
-          "correct": null,
-          "brier": null
-        }
-      }
-    },
-    {
-      "day_number": 9,
-      "as_of_date": "2026-01-08",
-      "target_date": "2026-01-09",
-      "packet_sha256": "0278db3012b27cbd41ecf574ac1cd8026fc6853d9e099dc055f813b4eb021b76",
-      "as_of_spy_close": 631.1669,
-      "as_of_spy_pct_change": 1.6345,
-      "status": "SETTLED",
-      "actual_close": 636.0064,
-      "actual_pct_change": 0.7668,
-      "actual_direction": "UP",
-      "predictions": {
-        "gemini": {
-          "direction": "UP",
-          "confidence": 54,
-          "p_up": 0.54,
-          "reason": "SPY closed +1.63% with VIX at 18.9, favoring steady follow-through on the next session.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.2116
-        },
-        "gpt": {
-          "direction": "UP",
-          "confidence": 75,
-          "p_up": 0.75,
-          "reason": "Recent 20-day SPY trend (+1.63% today) and contained volatility (VIX 18.9) lean constructive.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.0625
-        },
-        "grok": {
-          "direction": "UP",
-          "confidence": 78,
-          "p_up": 0.78,
-          "reason": "Momentum into the 2026-01-08 close (+1.63%) and firm risk tone support another push higher.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.0484
-        },
-        "claude": {
           "direction": "DOWN",
           "confidence": 55,
           "p_up": 0.45,
-          "reason": "Cautious positioning ahead of tomorrow's calendar with VIX at 18.9 leans toward a softer close.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.3025
-        }
-      }
-    },
-    {
-      "day_number": 8,
-      "as_of_date": "2026-01-07",
-      "target_date": "2026-01-08",
-      "packet_sha256": "4b59b250966421f689fb937dac525379b3c5c85942194962d2a49503fc0c0692",
-      "as_of_spy_close": 621.0161,
-      "as_of_spy_pct_change": 0.9614,
-      "status": "SETTLED",
-      "actual_close": 631.1669,
-      "actual_pct_change": 1.6345,
-      "actual_direction": "UP",
-      "predictions": {
-        "gemini": {
+          "reason": "SPY’s four-session rally stalled with a 0.38% decline, while WTI rose 2.93% and the latest 10-year Treasury yield stood at 5.01%.",
+          "outcome": "PENDING",
+          "correct": null,
+          "brier": null
+        },
+        "grok": {
+          "direction": "DOWN",
+          "confidence": 64,
+          "p_up": 0.36,
+          "reason": "Core inflation at a 3-year high, 10Y yield at 5.01%, and WTI +2.9% pressure SPY after a sharp rebound and a -0.38% close at 728.70.",
+          "outcome": "PENDING",
+          "correct": null,
+          "brier": null
+        },
+        "claude": {
           "direction": "UP",
           "confidence": 53,
           "p_up": 0.53,
-          "reason": "SPY closed +0.96% with VIX at 18.0, favoring steady follow-through on the next session.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.2209
-        },
-        "gpt": {
-          "direction": "UP",
-          "confidence": 69,
-          "p_up": 0.69,
-          "reason": "Recent 20-day SPY trend (+0.96% today) and contained volatility (VIX 18.0) lean constructive.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.0961
-        },
-        "grok": {
-          "direction": "UP",
-          "confidence": 62,
-          "p_up": 0.62,
-          "reason": "Momentum into the 2026-01-07 close (+0.96%) and firm risk tone support another push higher.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.1444
-        },
-        "claude": {
-          "direction": "UP",
-          "confidence": 56,
-          "p_up": 0.56,
-          "reason": "Balanced breadth around SPY's +0.96% session and stable macro yields suggest a mild upward drift.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.1936
-        }
-      }
-    },
-    {
-      "day_number": 7,
-      "as_of_date": "2026-01-06",
-      "target_date": "2026-01-07",
-      "packet_sha256": "fbf12e60864a50c501351c26a5e3372eb59dbe3a3f0027c9a40eca752212017e",
-      "as_of_spy_close": 615.1024,
-      "as_of_spy_pct_change": 0.9996,
-      "status": "SETTLED",
-      "actual_close": 621.0161,
-      "actual_pct_change": 0.9614,
-      "actual_direction": "UP",
-      "predictions": {
-        "gemini": {
-          "direction": "UP",
-          "confidence": 56,
-          "p_up": 0.56,
-          "reason": "SPY closed +1.00% with VIX at 13.9, favoring steady follow-through on the next session.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.1936
-        },
-        "gpt": {
-          "direction": "UP",
-          "confidence": 63,
-          "p_up": 0.63,
-          "reason": "Recent 20-day SPY trend (+1.00% today) and contained volatility (VIX 13.9) lean constructive.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.1369
-        },
-        "grok": {
-          "direction": "DOWN",
-          "confidence": 57,
-          "p_up": 0.43,
-          "reason": "Short-term exhaustion after +1.00% SPY action and macro event risk favor a pullback.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.3249
-        },
-        "claude": {
-          "direction": "DOWN",
-          "confidence": 68,
-          "p_up": 0.32,
-          "reason": "Cautious positioning ahead of tomorrow's calendar with VIX at 13.9 leans toward a softer close.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.4624
-        }
-      }
-    },
-    {
-      "day_number": 6,
-      "as_of_date": "2026-01-05",
-      "target_date": "2026-01-06",
-      "packet_sha256": "cf9b4e2619ed4b576bba1903a72e108225184f9709fdd21bd47173014689e965",
-      "as_of_spy_close": 609.0145,
-      "as_of_spy_pct_change": 1.0023,
-      "status": "SETTLED",
-      "actual_close": 615.1024,
-      "actual_pct_change": 0.9996,
-      "actual_direction": "UP",
-      "predictions": {
-        "gemini": {
-          "direction": "UP",
-          "confidence": 58,
-          "p_up": 0.58,
-          "reason": "SPY closed +1.00% with VIX at 16.5, favoring steady follow-through on the next session.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.1764
-        },
-        "gpt": {
-          "direction": "UP",
-          "confidence": 72,
-          "p_up": 0.72,
-          "reason": "Recent 20-day SPY trend (+1.00% today) and contained volatility (VIX 16.5) lean constructive.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.0784
-        },
-        "grok": {
-          "direction": "UP",
-          "confidence": 64,
-          "p_up": 0.64,
-          "reason": "Momentum into the 2026-01-05 close (+1.00%) and firm risk tone support another push higher.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.1296
-        },
-        "claude": {
-          "direction": "DOWN",
-          "confidence": 76,
-          "p_up": 0.24,
-          "reason": "Cautious positioning ahead of tomorrow's calendar with VIX at 16.5 leans toward a softer close.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.5776
-        }
-      }
-    },
-    {
-      "day_number": 5,
-      "as_of_date": "2026-01-02",
-      "target_date": "2026-01-05",
-      "packet_sha256": "c9c2d5b6a2a468a160a8a0944112c0dfd036fb07b55fc690e3361d2e9ce7efb0",
-      "as_of_spy_close": 602.9707,
-      "as_of_spy_pct_change": 1.8101,
-      "status": "SETTLED",
-      "actual_close": 609.0145,
-      "actual_pct_change": 1.0023,
-      "actual_direction": "UP",
-      "predictions": {
-        "gemini": {
-          "direction": "UP",
-          "confidence": 65,
-          "p_up": 0.65,
-          "reason": "SPY closed +1.81% with VIX at 16.2, favoring steady follow-through on the next session.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.1225
-        },
-        "gpt": {
-          "direction": "UP",
-          "confidence": 78,
-          "p_up": 0.78,
-          "reason": "Recent 20-day SPY trend (+1.81% today) and contained volatility (VIX 16.2) lean constructive.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.0484
-        },
-        "grok": {
-          "direction": "UP",
-          "confidence": 61,
-          "p_up": 0.61,
-          "reason": "Momentum into the 2026-01-02 close (+1.81%) and firm risk tone support another push higher.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.1521
-        },
-        "claude": {
-          "direction": "DOWN",
-          "confidence": 63,
-          "p_up": 0.37,
-          "reason": "Cautious positioning ahead of tomorrow's calendar with VIX at 16.2 leans toward a softer close.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.3969
-        }
-      }
-    },
-    {
-      "day_number": 4,
-      "as_of_date": "2025-12-31",
-      "target_date": "2026-01-02",
-      "packet_sha256": "5f77611a8339f2a5ee13af810c811e20f3ffcd8452ac96d23d1bd983a47532c1",
-      "as_of_spy_close": 592.2505,
-      "as_of_spy_pct_change": 1.2208,
-      "status": "SETTLED",
-      "actual_close": 602.9707,
-      "actual_pct_change": 1.8101,
-      "actual_direction": "UP",
-      "predictions": {
-        "gemini": {
-          "direction": "UP",
-          "confidence": 75,
-          "p_up": 0.75,
-          "reason": "SPY closed +1.22% with VIX at 15.3, favoring steady follow-through on the next session.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.0625
-        },
-        "gpt": {
-          "direction": "UP",
-          "confidence": 70,
-          "p_up": 0.7,
-          "reason": "Recent 20-day SPY trend (+1.22% today) and contained volatility (VIX 15.3) lean constructive.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.09
-        },
-        "grok": {
-          "direction": "UP",
-          "confidence": 70,
-          "p_up": 0.7,
-          "reason": "Momentum into the 2025-12-31 close (+1.22%) and firm risk tone support another push higher.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.09
-        },
-        "claude": {
-          "direction": "DOWN",
-          "confidence": 56,
-          "p_up": 0.44,
-          "reason": "Cautious positioning ahead of tomorrow's calendar with VIX at 15.3 leans toward a softer close.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.3136
-        }
-      }
-    },
-    {
-      "day_number": 3,
-      "as_of_date": "2025-12-30",
-      "target_date": "2025-12-31",
-      "packet_sha256": "1416d6e344706cce568841c96500ce22c1ab617b56b4e22a2c56ad6948e59cc7",
-      "as_of_spy_close": 585.1076,
-      "as_of_spy_pct_change": -0.9352,
-      "status": "SETTLED",
-      "actual_close": 592.2505,
-      "actual_pct_change": 1.2208,
-      "actual_direction": "UP",
-      "predictions": {
-        "gemini": {
-          "direction": "DOWN",
-          "confidence": 77,
-          "p_up": 0.23,
-          "reason": "SPY closed -0.94% with VIX at 18.9, pointing toward modest mean-reversion pressure tomorrow.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.5929
-        },
-        "gpt": {
-          "direction": "UP",
-          "confidence": 73,
-          "p_up": 0.73,
-          "reason": "Recent 20-day SPY trend (-0.94% today) and contained volatility (VIX 18.9) lean constructive.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.0729
-        },
-        "grok": {
-          "direction": "DOWN",
-          "confidence": 65,
-          "p_up": 0.35,
-          "reason": "Short-term exhaustion after -0.94% SPY action and macro event risk favor a pullback.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.4225
-        },
-        "claude": {
-          "direction": "UP",
-          "confidence": 57,
-          "p_up": 0.57,
-          "reason": "Balanced breadth around SPY's -0.94% session and stable macro yields suggest a mild upward drift.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.1849
-        }
-      }
-    },
-    {
-      "day_number": 2,
-      "as_of_date": "2025-12-29",
-      "target_date": "2025-12-30",
-      "packet_sha256": "846b6cdce07bc2495fa98ce098c5d7e9eb65e3d8301a84c2d30581f5e067a833",
-      "as_of_spy_close": 590.6312,
-      "as_of_spy_pct_change": -1.2562,
-      "status": "SETTLED",
-      "actual_close": 585.1076,
-      "actual_pct_change": -0.9352,
-      "actual_direction": "DOWN",
-      "predictions": {
-        "gemini": {
-          "direction": "DOWN",
-          "confidence": 56,
-          "p_up": 0.44,
-          "reason": "SPY closed -1.26% with VIX at 15.1, pointing toward modest mean-reversion pressure tomorrow.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.1936
-        },
-        "gpt": {
-          "direction": "UP",
-          "confidence": 58,
-          "p_up": 0.58,
-          "reason": "Recent 20-day SPY trend (-1.26% today) and contained volatility (VIX 15.1) lean constructive.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.3364
-        },
-        "grok": {
-          "direction": "UP",
-          "confidence": 68,
-          "p_up": 0.68,
-          "reason": "Momentum into the 2025-12-29 close (-1.26%) and firm risk tone support another push higher.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.4624
-        },
-        "claude": {
-          "direction": "UP",
-          "confidence": 71,
-          "p_up": 0.71,
-          "reason": "Balanced breadth around SPY's -1.26% session and stable macro yields suggest a mild upward drift.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.5041
-        }
-      }
-    },
-    {
-      "day_number": 1,
-      "as_of_date": "2025-12-26",
-      "target_date": "2025-12-29",
-      "packet_sha256": "4af4ade26a21a0fa122db2dfb364763cd99ae14adab1d84d8254fa46dd5048ee",
-      "as_of_spy_close": 598.1451,
-      "as_of_spy_pct_change": 0.0867,
-      "status": "SETTLED",
-      "actual_close": 590.6312,
-      "actual_pct_change": -1.2562,
-      "actual_direction": "DOWN",
-      "predictions": {
-        "gemini": {
-          "direction": "DOWN",
-          "confidence": 75,
-          "p_up": 0.25,
-          "reason": "SPY closed +0.09% with VIX at 18.4, pointing toward modest mean-reversion pressure tomorrow.",
-          "outcome": "WIN",
-          "correct": true,
-          "brier": 0.0625
-        },
-        "gpt": {
-          "direction": "UP",
-          "confidence": 67,
-          "p_up": 0.67,
-          "reason": "Recent 20-day SPY trend (+0.09% today) and contained volatility (VIX 18.4) lean constructive.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.4489
-        },
-        "grok": {
-          "direction": "UP",
-          "confidence": 58,
-          "p_up": 0.58,
-          "reason": "Momentum into the 2025-12-26 close (+0.09%) and firm risk tone support another push higher.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.3364
-        },
-        "claude": {
-          "direction": "UP",
-          "confidence": 63,
-          "p_up": 0.63,
-          "reason": "Balanced breadth around SPY's +0.09% session and stable macro yields suggest a mild upward drift.",
-          "outcome": "LOSS",
-          "correct": false,
-          "brier": 0.3969
+          "reason": "Mild pre-holiday lean after a small 0.38% dip, with VIX at 17 and a recent rebound; excluded the Dec 23 inflation headline because it postdates the Dec 22 close (look-ahead leak).",
+          "outcome": "PENDING",
+          "correct": null,
+          "brier": null
         }
       }
     }
