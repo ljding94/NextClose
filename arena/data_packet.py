@@ -460,7 +460,8 @@ def _extract_latest_intraday_before_cutoff(
                 ts = ts.replace(tzinfo=timezone.utc)
             else:
                 ts = ts.astimezone(timezone.utc)
-            if ts <= cutoff_utc:
+            # Yahoo timestamps mark the start of a five-minute candle.
+            if ts + timedelta(minutes=5) <= cutoff_utc:
                 latest = (float(val), ts)
         return latest
     except Exception:
@@ -1125,7 +1126,9 @@ def build_daily_packet(
         spy_premarket = fetch_spy_premarket_snapshot(
             prior_close, cutoff_utc, prior_close_date=effective_prior
         )
-        international, intl_src = fetch_international_snapshot(session_date)
+        # Use completed prior-day closes. A partial European daily bar
+        # downloaded after 09:10 could contain post-cutoff prices.
+        international, intl_src = fetch_international_snapshot(effective_prior)
         premarket_etfs, etf_src = fetch_premarket_etfs_snapshot(effective_prior, cutoff_utc)
         macro, macro_src = fetch_macro_snapshot(effective_prior)
         calendar = load_today_calendar(session_date, base_dir=base_dir)
