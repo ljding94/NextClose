@@ -411,8 +411,8 @@ function draw() {
   if (!w || !h) return;
   $("tip").hidden = true;
   const small = w < 600,
-    top = 30,
-    bottom = h - 32,
+    top = small ? 22 : 30,
+    bottom = h - (small ? 23 : 32),
     edge = w - (small ? 54 : 74),
     left = 4;
   const models = forecasters.filter(([id]) => forecast(row, id));
@@ -440,7 +440,7 @@ function draw() {
       ? source + " baseline " + usd(baseline.price) : proxy || focused === "baseline" ? source : "";
   }
   // Keep the eight model icons and baseline legible on a phone.
-  const lane = shown.length ? Math.min(edge - 100, Math.max(60, shown.length * (small ? 15 : 19))) : 0;
+  const lane = shown.length ? Math.min(edge - 110, Math.max(60, shown.length * (small ? 20 : 19))) : 0;
   const end = edge - lane;
   const values = points.map((p) => p[1]);
   if (quote != null) values.push(quote);
@@ -454,9 +454,16 @@ function draw() {
   const mid = values.length ? (min + max) / 2 : 0;
   const range = Math.max(0.5, (max - min) * 1.13);
   const y = (p) => top + (bottom - top) * (0.5 + (mid - p) / range);
-  const x = (v) =>
-    left +
-    (end - left) * (span === "1D" ? (v - 240) / (closeMinute - 240) : v / Math.max(1, points.length - 1));
+  // A shaded, compressed pre-market segment leaves room for regular trading.
+  const x = (v) => {
+    let fraction = v / Math.max(1, points.length - 1);
+    if (span === "1D") {
+      const open = small ? 0.29 : 330 / (closeMinute - 240);
+      fraction = v <= 570 ? open * (v - 240) / 330 :
+        open + (1 - open) * (v - 570) / (closeMinute - 570);
+    }
+    return left + (end - left) * fraction;
+  };
   const stroke =
     quote != null && quote < (span === "1D" ? prior : points[0]?.[1]) ? "#d1525c" : "#009b77";
   const line = (x1, y1, x2, y2, style = "") =>
@@ -466,13 +473,14 @@ function draw() {
   let s = `<defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="${stroke}" stop-opacity=".18"/><stop offset="1" stop-color="${stroke}" stop-opacity=".006"/></linearGradient></defs>`;
   if (span === "1D") {
     s += `<rect x="${left}" y="${top}" width="${x(570) - left}" height="${bottom - top}" fill="#f6f8fa"/>`;
-    if (x(570) > 72) s += label((left + x(570)) / 2, 16, "Pre-market");
+    s += label((left + x(570)) / 2, small ? 14 : 16, x(570) > 72 ? "Pre-market" : "Pre");
+    if (small && end > 105) s += label((x(570) + end) / 2, 14, "Regular");
     s += line(x(570), top, x(570), bottom, 'stroke-dasharray="4 4"');
-    const ticks = end < 126 ? [240, closeMinute] : small
+    const ticks = end < 155 ? [570, closeMinute] : small
       ? [240, 570, closeMinute]
       : [240, 390, 570, ...(closeMinute === 960 ? [720, 840] : []), closeMinute];
     for (const t of ticks)
-      s += label(x(t), bottom + 22, clock(t), t === 240 ? "start" : t === closeMinute ? "end" : "middle");
+      s += label(x(t), bottom + (small ? 16 : 22), clock(t), t === 240 ? "start" : t === closeMinute ? "end" : "middle");
   } else {
     const n = Math.min(end - left < 150 ? 2 : small ? 3 : 6, points.length);
     const ticks =
@@ -497,7 +505,7 @@ function draw() {
     if (!overlay) s += label(end + lane / 2, bottom + 22, clock(closeMinute) + " ET");
   }
   if (values.length) {
-    const raw = range / 5,
+    const raw = range / (small ? 6 : 5),
       mag = 10 ** Math.floor(Math.log10(raw));
     const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((k) => k * mag >= raw) * mag;
     for (let t = Math.ceil((mid - range / 2) / step) * step; t <= mid + range / 2; t += step) {
@@ -555,7 +563,7 @@ function draw() {
       <path d="M${cx} ${a}V${b}" stroke="${color}" stroke-width="${r}" opacity=".13" stroke-linecap="round"/>
       <path d="M${cx} ${a}V${b} M${cx - 5} ${a}h10 M${cx - 5} ${b}h10" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
       <circle cx="${cx}" cy="${cy}" r="${r}" fill="white" stroke="${color}" stroke-width="1.5"/>
-      <image href="icons/${file}.svg" x="${cx - r * 0.64}" y="${cy - r * 0.64}" width="${r * 1.28}" height="${r * 1.28}"/></g>`;
+      <image href="icons/${file}.svg" x="${cx - r * 0.72}" y="${cy - r * 0.72}" width="${r * 1.44}" height="${r * 1.44}"/></g>`;
   });
   svg.innerHTML = s + '<g id="cursor" pointer-events="none"></g>';
   svg.setAttribute(
