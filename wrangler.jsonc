@@ -1,0 +1,6 @@
+{
+  "name": "nextclose",
+  "main": "worker/market.mjs",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "./site", "binding": "ASSETS" }
+}

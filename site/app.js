@@ -95,7 +95,10 @@ async function refresh() {
   $("refresh").disabled = true;
   try {
     const [data, scores, archived] = await Promise.allSettled([
-      read("/api/market"),
+      read("/api/market").catch(async () => {
+        if (feed.intraday.length) return { ...feed, saved: true };
+        return read("data/market.json");
+      }),
       read("data/scoreboard.json"),
       read("/api/replays").then((rows) => rows.length ? rows : read("data/replays.json"))
         .catch(() => read("data/replays.json")),
@@ -121,8 +124,8 @@ async function refresh() {
       .sort()
       .reverse();
     $("date").replaceChildren(...days.map((d) => new Option(dateText(d, true), d)));
-    $("status").textContent = feed.status || "Price feed offline";
-    $("status").classList.toggle("open", ["Market open", "Pre-market"].includes(feed.status));
+    $("status").textContent = feed.saved ? "Saved prices" : feed.status || "Price feed offline";
+    $("status").classList.toggle("open", !feed.saved && ["Market open", "Pre-market"].includes(feed.status));
     if (selected && !days.includes(selected)) selected = null;
     render();
     renderHistory();
@@ -212,7 +215,8 @@ function render() {
   if (points.length) source.push("Yahoo Finance", usingDaily ? "Daily" : "5 min");
   if (!final && points.length) source.push("May be delayed");
   if (span === "1D" && !points.length && forecasters.some(([id]) => forecast(row, id))) source.push("No intraday bars");
-  if (feed.stale.length) source.push("Feed unavailable or stale");
+  if (feed.saved) source.push("Saved prices through " + dateText(feed.day, true));
+  else if (feed.stale.length) source.push("Feed unavailable or stale");
   $("source").textContent = source.join(" · ") || "Waiting for prices";
   $("proxy-note").hidden = row?.premarket_source !== "historical_open_gap_proxy";
   $("mode").classList.toggle("live", row?.mode === "live");

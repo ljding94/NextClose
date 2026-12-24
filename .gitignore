@@ -21,3 +21,5 @@ Thumbs.db
 
 # Generated social post drafts
 drafts/
+
+.wrangler/
