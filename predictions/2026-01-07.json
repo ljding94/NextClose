@@ -1,0 +1,162 @@
+{
+  "brand_name": "NextClose",
+  "created_at_utc": "2026-12-24T00:04:44Z",
+  "cutoff_et": "2026-01-07 09:10 ET",
+  "cutoff_utc": "2026-01-07T14:10:00Z",
+  "day_number": 8,
+  "mode": "mock",
+  "packet_path": "data/packets/2026-01-07.json",
+  "packet_sha256": "206766ea67bc451699a0da61a7669ff21a4b182f0133cea2cbcdd41b8603ed9d",
+  "predictions": {
+    "claude": {
+      "display_name": "Claude",
+      "implied_direction": "UP",
+      "implied_p_up": 0.664852,
+      "latency_ms": 1,
+      "model_id": "anthropic/claude-sonnet-5.6",
+      "mu_pct": 0.43,
+      "raw_model": "mock:anthropic/claude-sonnet-5.6",
+      "reason": "Pre-market SPY +0.66% and contained VIX (13.9) support a calibrated upward close-to-close drift.",
+      "sigma_pct": 1.01,
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "gemini": {
+      "display_name": "Gemini",
+      "implied_direction": "UP",
+      "implied_p_up": 0.740234,
+      "latency_ms": 1,
+      "model_id": "google/gemini-helium",
+      "mu_pct": 0.76,
+      "raw_model": "mock:google/gemini-helium",
+      "reason": "Pre-market SPY +0.66% and VIX 13.9 favor modest follow-through into the 4:00 PM ET close.",
+      "sigma_pct": 1.18,
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "gpt": {
+      "display_name": "GPT",
+      "implied_direction": "UP",
+      "implied_p_up": 0.782945,
+      "latency_ms": 1,
+      "model_id": "openai/gpt-6.2-sol",
+      "mu_pct": 0.79,
+      "raw_model": "mock:openai/gpt-6.2-sol",
+      "reason": "Anchored near +0.66% pre-market with 1.14% 20d vol; risk tone supports slight upside.",
+      "sigma_pct": 1.01,
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "grok": {
+      "display_name": "Grok",
+      "implied_direction": "UP",
+      "implied_p_up": 0.728768,
+      "latency_ms": 1,
+      "model_id": "x-ai/grok-4.7",
+      "mu_pct": 0.67,
+      "raw_model": "mock:x-ai/grok-4.7",
+      "reason": "Overnight tape (+0.66% pre-market) and balanced breadth lean higher with wider 1.14% vol.",
+      "sigma_pct": 1.1,
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  "premarket_pct": 0.6581,
+  "premarket_snapshot_utc": "2026-01-07T14:09:00Z",
+  "premarket_source": "mock:SPY_prepost",
+  "prior_close_date": "2026-01-06",
+  "prior_spy_close": 630.3335,
+  "prior_spy_pct_change": 1.237,
+  "prompt_version": "s1-v2-nextclose",
+  "realized_vol_20d_pct": 1.1391,
+  "schema_version": "2.0",
+  "season": 1,
+  "season_name": "Season 1",
+  "settlement": {
+    "actual_close": 635.7625,
+    "actual_direction": "UP",
+    "actual_pct_change": 0.8613,
+    "baseline_results": {
+      "always_up": {
+        "abs_error_pct": 0.8213,
+        "crps": 0.492715,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "mu_pct": 0.04,
+        "sigma_pct": 1.1391,
+        "z_score": 0.721
+      },
+      "premarket_flat": {
+        "abs_error_pct": 0.2032,
+        "crps": 0.280625,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "mu_pct": 0.6581,
+        "sigma_pct": 1.1391,
+        "z_score": 0.1784
+      },
+      "same_as_yesterday": {
+        "abs_error_pct": 0.3757,
+        "crps": 0.315193,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "mu_pct": 1.237,
+        "sigma_pct": 1.1391,
+        "z_score": -0.3298
+      }
+    },
+    "prev_close": 630.3335,
+    "results": {
+      "claude": {
+        "abs_error_pct": 0.4313,
+        "crps": 0.308412,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": 0.427
+      },
+      "gemini": {
+        "abs_error_pct": 0.1013,
+        "crps": 0.279227,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": 0.0858
+      },
+      "gpt": {
+        "abs_error_pct": 0.0713,
+        "crps": 0.238039,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": 0.0706
+      },
+      "grok": {
+        "abs_error_pct": 0.1913,
+        "crps": 0.270303,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": 0.1739
+      }
+    },
+    "settled_at_utc": "2026-12-24T00:04:44Z",
+    "status": "SETTLED"
+  },
+  "trade_date": "2026-01-07"
+}

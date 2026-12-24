@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Market Arena — Season 1 Blind SPY Prediction Benchmark</title>
+  <title>NextClose — Season 1 Blind Pre-Market SPY Probabilistic Benchmark</title>
   <meta
     name="description"
-    content="Season 1 blind daily SPY prediction benchmark comparing Gemini, GPT, Grok, and Claude on an identical frozen market data packet."
+    content="NextClose Season 1: four frontier AI models forecast SPY official Close-to-Close % as mu +/- 1-sigma from an identical 9:10 AM ET frozen pre-market packet, scored with Gaussian CRPS."
   />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -14,7 +14,7 @@
   <div class="disclaimer-bar" role="note">
     <span class="disclaimer-pill">EXPERIMENT</span>
     <span id="disclaimer-text">
-      AI Market Arena is a blind daily prediction experiment for research and benchmarking only — not financial advice.
+      NextClose is an experimental blind AI market-forecasting benchmark for research and evaluation only — not financial advice.
     </span>
   </div>
 
@@ -25,20 +25,21 @@
           <span class="season-badge" id="season-badge">Season 1</span>
           <span class="mode-badge" id="mode-badge">LOADING</span>
           <span class="day-badge" id="day-badge">Day —</span>
+          <span class="domain-tag">nextclose.ljding.com</span>
         </div>
-        <h1>AI Market Arena</h1>
+        <h1>NextClose</h1>
         <p class="subtitle">
-          Four frontier models · One frozen daily market packet · Zero web search · Next-day <code>SPY</code> close
+          Pre-market <code>09:10 ET</code> frozen packet · Continuous <code>μ ± 1σ</code> SPY Close-to-Close % forecasts · Scored by Gaussian CRPS
         </p>
       </div>
       <div class="header-meta">
         <div class="meta-item">
-          <span class="meta-label">Benchmark</span>
-          <span class="meta-value" id="meta-ticker">SPY (Adj. Close)</span>
+          <span class="meta-label">Target</span>
+          <span class="meta-value" id="meta-ticker">SPY Close-to-Close %</span>
         </div>
         <div class="meta-item">
-          <span class="meta-label">Decision Cutoff</span>
-          <span class="meta-value" id="meta-cutoff">16:00 ET</span>
+          <span class="meta-label">Daily Loop</span>
+          <span class="meta-value mono" id="meta-loop">09:10 → 16:15 ET</span>
         </div>
         <div class="meta-item">
           <span class="meta-label">Updated (UTC)</span>
@@ -54,40 +55,60 @@
     <!-- KPI Strip -->
     <section class="kpi-grid" aria-label="Season Summary">
       <article class="kpi-card">
-        <span class="kpi-label">Settled Trading Days</span>
+        <span class="kpi-label">Settled Sessions</span>
         <strong class="kpi-value mono" id="kpi-settled">—</strong>
         <span class="kpi-sub" id="kpi-settled-sub">—</span>
       </article>
       <article class="kpi-card">
-        <span class="kpi-label">Current Leader</span>
+        <span class="kpi-label">Leader (Lowest CRPS)</span>
         <strong class="kpi-value" id="kpi-leader">—</strong>
         <span class="kpi-sub mono" id="kpi-leader-sub">—</span>
       </article>
       <article class="kpi-card">
-        <span class="kpi-label">Always Up Baseline</span>
-        <strong class="kpi-value mono" id="kpi-always-up">—</strong>
-        <span class="kpi-sub mono" id="kpi-always-up-sub">—</span>
+        <span class="kpi-label">Pre-Market Flat Baseline</span>
+        <strong class="kpi-value mono" id="kpi-baseline">—</strong>
+        <span class="kpi-sub mono" id="kpi-baseline-sub">—</span>
       </article>
       <article class="kpi-card">
-        <span class="kpi-label">SPY Up-Day Base Rate</span>
-        <strong class="kpi-value mono" id="kpi-base-rate">—</strong>
-        <span class="kpi-sub mono" id="kpi-base-rate-sub">—</span>
+        <span class="kpi-label">Avg ±1σ Coverage</span>
+        <strong class="kpi-value mono" id="kpi-coverage">—</strong>
+        <span class="kpi-sub mono" id="kpi-coverage-sub">Gaussian target: 68.3%</span>
       </article>
+    </section>
+
+    <!-- Centerpiece: Daily Error-Bar Chart -->
+    <section class="panel centerpiece-panel" aria-labelledby="errorbar-heading">
+      <div class="panel-header">
+        <div>
+          <h2 id="errorbar-heading">Daily Forecast Intervals (μ ± 1σ vs. Actual SPY Close)</h2>
+          <p class="panel-sub" id="errorbar-subtitle">
+            Each bar spans [μ − 1σ, μ + 1σ] (~68.3% interval). Dashed line = 9:10 ET pre-market SPY; gold line = realized 4:00 PM ET close.
+          </p>
+        </div>
+        <div class="day-selector-wrap">
+          <label for="errorbar-day-select" class="selector-label">Session</label>
+          <select id="errorbar-day-select" class="day-select" aria-label="Select trading session"></select>
+        </div>
+      </div>
+      <div class="chart-container" id="errorbar-container">
+        <div class="empty-cell">Loading daily error-bar chart…</div>
+      </div>
     </section>
 
     <!-- Leaderboard -->
     <section class="panel" aria-labelledby="leaderboard-heading">
       <div class="panel-header">
         <div>
-          <h2 id="leaderboard-heading">Leaderboard &amp; Baselines</h2>
+          <h2 id="leaderboard-heading">Season 1 Leaderboard &amp; Anti-Freebie Baselines</h2>
           <p class="panel-sub">
-            Scored on non-VOID settled days. Lower Brier Score is better (0.25 = Coin Flip). Positive BSS beats market base rate.
+            Primary rank: Gaussian CRPS (lower is better, in % pts). Positive CRPSS beats the Pre-market holds flat baseline.
           </p>
         </div>
         <div class="sort-controls" role="group" aria-label="Sort leaderboard">
-          <button type="button" class="sort-btn active" data-sort="wins">Wins</button>
-          <button type="button" class="sort-btn" data-sort="brier">Brier Score</button>
-          <button type="button" class="sort-btn" data-sort="hit_rate">Hit Rate</button>
+          <button type="button" class="sort-btn active" data-sort="crps">CRPS</button>
+          <button type="button" class="sort-btn" data-sort="mae">MAE</button>
+          <button type="button" class="sort-btn" data-sort="coverage">±1σ Cov</button>
+          <button type="button" class="sort-btn" data-sort="hit_rate">Dir Hit</button>
         </div>
       </div>
 
@@ -97,12 +118,12 @@
             <tr>
               <th>#</th>
               <th>Contender</th>
-              <th class="num">Record</th>
-              <th class="num">Hit Rate</th>
-              <th class="num">Brier</th>
-              <th class="num">BSS</th>
-              <th class="num">Streak</th>
-              <th class="num">Avg Conf</th>
+              <th class="num">CRPS ↓</th>
+              <th class="num">CRPSS</th>
+              <th class="num">MAE ↓</th>
+              <th class="num">±1σ Cov</th>
+              <th class="num">Mean σ</th>
+              <th class="num">Dir Hit</th>
             </tr>
           </thead>
           <tbody id="leaderboard-body">
@@ -112,28 +133,28 @@
       </div>
     </section>
 
-    <!-- Cumulative Wins Chart -->
-    <section class="panel" aria-labelledby="chart-heading">
+    <!-- Running Mean CRPS Trajectory -->
+    <section class="panel" aria-labelledby="trajectory-heading">
       <div class="panel-header">
         <div>
-          <h2 id="chart-heading">Cumulative Correct Calls</h2>
-          <p class="panel-sub">Settled trading days trajectory vs. Always Up baseline.</p>
+          <h2 id="trajectory-heading">Cumulative Mean CRPS Trajectory</h2>
+          <p class="panel-sub">Running average CRPS across settled sessions (lower is better) vs. Pre-market holds flat.</p>
         </div>
-        <div class="chart-legend" id="chart-legend"></div>
+        <div class="chart-legend" id="trajectory-legend"></div>
       </div>
-      <div class="chart-container" id="chart-container">
-        <div class="empty-cell">Waiting for settled trading days…</div>
+      <div class="chart-container" id="trajectory-container">
+        <div class="empty-cell">Waiting for settled sessions…</div>
       </div>
     </section>
 
-    <!-- Latest Round Predictions -->
+    <!-- Latest Morning Calls -->
     <section class="panel" aria-labelledby="latest-heading">
       <div class="panel-header">
         <div>
-          <h2 id="latest-heading">Latest Blind Predictions</h2>
-          <p class="panel-sub" id="latest-subtitle">Frozen packet issued after 4:00 PM ET close.</p>
+          <h2 id="latest-heading">Latest Pre-Market Calls</h2>
+          <p class="panel-sub" id="latest-subtitle">Frozen pre-market packet issued at 9:10 AM ET.</p>
         </div>
-        <div class="packet-audit" id="packet-audit">
+        <div class="packet-audit">
           <span class="audit-label">Packet SHA-256</span>
           <code class="audit-hash" id="latest-sha">—</code>
           <button type="button" class="copy-btn" id="copy-sha-btn" title="Copy full packet SHA-256">Copy</button>
@@ -148,8 +169,8 @@
     <section class="panel" aria-labelledby="history-heading">
       <div class="panel-header">
         <div>
-          <h2 id="history-heading">Prediction History</h2>
-          <p class="panel-sub">Every trading day, frozen packet hash, actual SPY adjusted return, and per-model verdict.</p>
+          <h2 id="history-heading">Session History</h2>
+          <p class="panel-sub">Green highlight indicates actual SPY Close-to-Close % landed inside the model's ±1σ interval.</p>
         </div>
       </div>
       <div class="table-wrap">
@@ -157,7 +178,8 @@
           <thead>
             <tr>
               <th>Day</th>
-              <th>As-Of → Target</th>
+              <th>Trade Date</th>
+              <th class="num">Pre-Mkt</th>
               <th>Actual SPY</th>
               <th>Gemini</th>
               <th>GPT</th>
@@ -167,7 +189,7 @@
             </tr>
           </thead>
           <tbody id="history-body">
-            <tr><td colspan="8" class="empty-cell">No history yet.</td></tr>
+            <tr><td colspan="9" class="empty-cell">No history yet.</td></tr>
           </tbody>
         </table>
       </div>
@@ -177,35 +199,35 @@
     <section class="panel methodology-panel" aria-labelledby="methodology-heading">
       <div class="panel-header">
         <div>
-          <h2 id="methodology-heading">Season 1 Methodology &amp; Rules</h2>
-          <p class="panel-sub">Strictly fair blind benchmark protocol.</p>
+          <h2 id="methodology-heading">NextClose Season 1 Methodology</h2>
+          <p class="panel-sub">Strict pre-market blind protocol &amp; proper continuous scoring.</p>
         </div>
       </div>
       <div class="methodology-grid">
         <article class="method-card">
-          <h3>1. Frozen Blind Packet</h3>
-          <p id="method-blind">
-            All four models receive the exact same canonical JSON market packet frozen after the 4:00 PM ET close, verified by SHA-256 checksum, with temperature=0 and no web search.
+          <h3>1. Pre-Market Same-Day Loop</h3>
+          <p id="method-loop">
+            Frozen daily pre-market packet locked at 9:10 AM ET (after 8:30 AM ET macro releases, before 9:30 AM ET open) with SHA-256 verification and strict RSS look-ahead filtering (published_utc ≤ cutoff_utc). Settled at 4:15 PM ET on official SPY adjusted Close-to-Close % change.
           </p>
         </article>
         <article class="method-card">
-          <h3>2. Adjusted-Close Settlement</h3>
-          <p id="method-settlement">
-            Settled on SPY split/dividend-adjusted close: higher is UP, lower is DOWN, exact 0.00% change is VOID and excluded from denominators and streaks.
+          <h3>2. Continuous μ ± 1σ Forecasts</h3>
+          <p id="method-output">
+            Every model receives the identical packet (temperature=0, no web search) and outputs N(μ, σ²) where μ is expected SPY Close-to-Close % and σ is a symmetric ±1σ (~68.3%) half-width. Directional p(UP) = Φ(μ/σ) is derived directly.
           </p>
         </article>
         <article class="method-card">
-          <h3>3. Probabilistic Scoring</h3>
-          <p id="method-brier">
-            Confidence c in [50, 100] maps to p_up = c/100 if UP else (100 - c)/100. Brier Score = mean((p_up - y)^2). BSS compares against the empirical up-day base rate.
+          <h3>3. Gaussian CRPS &amp; CRPSS</h3>
+          <p id="method-crps">
+            Primary score is closed-form Gaussian CRPS in % points (lower is better). CRPSS = 1 − CRPS_model / CRPS_premarket_flat measures skill above the pre-market random-walk baseline.
           </p>
         </article>
         <article class="method-card">
-          <h3>4. Three Reference Baselines</h3>
+          <h3>4. Three Anti-Freebie Baselines</h3>
           <ul class="method-list">
-            <li><strong>Always Up:</strong> Predicts UP daily with <code>p_up = 1.0</code>.</li>
-            <li><strong>Same as Today:</strong> Momentum baseline matching today's SPY direction.</li>
-            <li><strong>Coin Flip:</strong> Analytical <code>p_up = 0.50</code> (exact Brier <code>0.250</code>).</li>
+            <li><strong>Pre-market holds flat (Primary):</strong> <code>μ = pre-market %</code>, <code>σ = 20d vol</code>.</li>
+            <li><strong>Always Up (+0.04%):</strong> <code>μ = +0.04%</code> daily historical drift, <code>σ = 20d vol</code>.</li>
+            <li><strong>Same as Yesterday:</strong> <code>μ = prior day SPY %</code>, <code>σ = 20d vol</code>.</li>
           </ul>
         </article>
       </div>
@@ -214,7 +236,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>AI Market Arena · Season 1 Blind Prediction Benchmark</span>
+      <span>NextClose · nextclose.ljding.com · Season 1 Blind Probabilistic Benchmark</span>
       <span>Experimental benchmark only — not financial advice.</span>
     </div>
   </footer>

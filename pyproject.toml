@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ai-market-arena"
-version = "0.1.0"
-description = "Season 1 blind daily SPY prediction benchmark comparing frontier AI models on an identical frozen market data packet."
+name = "nextclose"
+version = "0.2.0"
+description = "NextClose Season 1 — blind pre-market SPY continuous probabilistic (mu +/- 1-sigma) benchmark scored with Gaussian CRPS."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -19,6 +19,7 @@ dev = [
 ]
 
 [project.scripts]
+nextclose = "arena.pipeline:main"
 arena = "arena.pipeline:main"
 
 [tool.setuptools.packages.find]

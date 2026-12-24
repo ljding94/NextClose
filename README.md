@@ -1,28 +1,29 @@
-# AI Market Arena (Season 1)
+# NextClose (Season 1)
 
-**AI Market Arena** is a strictly fair, no-web-search blind daily prediction benchmark. Every trading day after the 4:00 PM ET close, four frontier AI models (**Gemini**, **GPT**, **Grok**, **Claude**) receive the **exact same frozen daily market data packet** (verified by canonical JSON SHA-256) and identical prompt (`temperature = 0`), and predict whether `SPY` will close **UP** or **DOWN** on the next trading day with confidence (`50..100`) and a one-sentence rationale.
+**NextClose** (`nextclose.ljding.com`) is a strictly fair, no-web-search blind pre-market daily prediction benchmark. Every trading morning at **9:10 AM ET** (after 8:30 AM ET macro releases and before the 9:30 AM ET open), four frontier AI models (**Gemini**, **GPT**, **Grok**, **Claude**) receive the **exact same frozen pre-market data packet** (verified by canonical JSON SHA-256 and strict RSS `published_utc <= cutoff_utc` filtering) and output a continuous Gaussian forecast **`μ ± 1σ`** for today's official `SPY` Close-to-Close % change. At **4:15 PM ET**, forecasts are settled against `SPY`'s adjusted close and scored with closed-form **Gaussian CRPS**.
 
-> **Disclaimer:** AI Market Arena is an independent experimental benchmark for research and evaluation only — **not financial advice**.
+> **Disclaimer:** NextClose is an independent experimental benchmark for research and evaluation only — **not financial advice**.
 
 ---
 
 ## Architecture
 
 ```text
-config/models.json          # Season 1 metadata + 4 pinned OpenRouter model IDs (temperature=0)
+config/models.json          # NextClose Season 1 config + 4 pinned OpenRouter model IDs (temperature=0)
 arena/
   calendar_utils.py         # NYSE trading day & holiday calendar helpers
-  data_packet.py            # Frozen daily market packet + SHA-256 (Massive -> Yahoo fallback, macro, RSS)
-  prompt.py                 # Single shared Season 1 prompt & strict JSON validator
-  adapters.py               # Decoupled OpenRouterAdapter (live) & MockAdapter (offline deterministic)
-  scoring.py                # Adjusted-close settlement, VOID handling, Hit Rate, Brier, BSS, 3 baselines
-  pipeline.py               # End-to-end CLI (`run`, `settle`, `build-scoreboard`) + X draft generator
-data/packets/               # Frozen canonical packets (`YYYY-MM-DD.json`)
-predictions/                # Auditable daily model predictions & settlements (`YYYY-MM-DD.json`)
-drafts/                     # Git-ignored daily X post drafts (`YYYY-MM-DD-post.txt`)
-site/                       # Zero-dependency static scoreboard website (GitHub / Cloudflare Pages ready)
-docs/output-schema.md       # Output schema reference for scoreboard & social templates
-tests/                      # Unit & end-to-end tests
+  data_packet.py            # Pre-market 09:10 ET frozen packet + SHA-256 + hard RSS look-ahead guard
+  prompt.py                 # Single shared s1-v2-nextclose prompt (mu_pct, sigma_pct, reason) & validator
+  adapters.py               # OpenRouterAdapter (live) & MockAdapter (offline deterministic)
+  scoring.py                # Closed-form Gaussian CRPS, CRPSS, MAE, +/-1-sigma coverage, 3 baselines
+  chart.py                  # Zero-dependency shareable daily error-bar SVG chart generator
+  pipeline.py               # CLI (`run`, `settle`, `build-scoreboard`) + morning/evening X drafts
+data/packets/               # Frozen pre-market canonical packets (`YYYY-MM-DD.json`)
+predictions/                # Auditable daily forecasts & evening settlements (`YYYY-MM-DD.json`)
+drafts/                     # Git-ignored morning/evening X drafts & daily error-bar SVGs
+site/                       # Zero-dependency static NextClose website (GitHub / Cloudflare Pages ready)
+docs/output-schema.md       # Complete JSON, SVG, and X draft schema reference
+tests/                      # Unit & end-to-end test suite
 ```
 
 ---
@@ -37,84 +38,71 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 1. Run an Offline Mock Pipeline (Zero API Spend)
-
-Simulate a 5-day dry run ending on a specific trading date (builds frozen packets, generates deterministic predictions, settles prior days, rebuilds `site/data/scoreboard.json`, and writes `drafts/YYYY-MM-DD-post.txt`):
+### 1. Run a 10-Day Offline Mock Pipeline (Zero API Spend)
 
 ```bash
-python3 -m arena.pipeline run --mock --date 2026-01-09 --seed-days 5
+python3 -m arena.pipeline run --mock --date 2026-01-09 --seed-days 10
 ```
 
-Or run a single mock trading day:
+This builds frozen pre-market packets, runs all 4 models in deterministic mock mode, settles completed trading days, updates `site/data/scoreboard.json`, and generates `drafts/YYYY-MM-DD-morning.txt`, `drafts/YYYY-MM-DD-evening.txt`, and `drafts/YYYY-MM-DD-chart.svg`.
+
+### 2. Preview NextClose Locally
 
 ```bash
-python3 -m arena.pipeline run --mock --date 2026-01-12
-```
-
-### 2. Preview the Static Scoreboard Locally
-
-```bash
-python3 -m http.server --directory site 8000
-# Open http://localhost:8000
+python3 -m http.server --directory site 8765
+# Open http://127.0.0.1:8765
 ```
 
 ### 3. Run the Test Suite
 
 ```bash
 python3 -m unittest discover -s tests -v
-# or with pytest if installed:
-pytest -v
 ```
 
 ---
 
-## Live Mode (OpenRouter + Market Data)
+## Live Daily Loop (OpenRouter + Market Data)
 
-1. Edit pinned OpenRouter model IDs if desired in `config/models.json`.
+1. Confirm pinned OpenRouter model IDs in `config/models.json`.
 2. Export API keys (never commit `.env` files):
 
 ```bash
 export OPENROUTER_API_KEY="sk-or-..."
-# Optional: Massive API for primary SPY adjusted daily bars (falls back cleanly to Yahoo Finance if unset)
+# Optional: Massive API for primary SPY adjusted daily bars (falls back to Yahoo Finance if unset)
 export MASSIVE_API_KEY="..."
 ```
 
-3. Before starting a clean live dry run or Season 1 launch, clear any prior mock artifacts:
+3. Clear any mock data before launching a clean live run:
 
 ```bash
-rm -f data/packets/*.json predictions/*.json drafts/*.txt
+find data/packets predictions drafts -type f \( -name '*.json' -o -name '*.txt' -o -name '*.svg' \) -delete
 python3 -m arena.pipeline build-scoreboard
 ```
 
-4. Run a live daily cycle after 4:00 PM ET:
+4. **Morning (~9:10 AM ET):** freeze packet, query all 4 models, emit `drafts/YYYY-MM-DD-morning.txt` & `drafts/YYYY-MM-DD-chart.svg`:
 
 ```bash
 python3 -m arena.pipeline run --live
 ```
 
-Optional tomorrow calendar events can be supplied in `data/calendar/YYYY-MM-DD.json` or `config/calendar.json` (keyed by `YYYY-MM-DD`).
+5. **Evening (~4:15 PM ET):** settle today's predictions against official adjusted SPY close, update `site/data/scoreboard.json`, emit `drafts/YYYY-MM-DD-evening.txt` & settled `drafts/YYYY-MM-DD-chart.svg`:
+
+```bash
+python3 -m arena.pipeline settle
+```
 
 ---
 
 ## Scoring Methodology
 
-- **Settlement**: Split/dividend-adjusted `SPY` closing price (`close_t` vs `close_{t-1}`).
-  - `close_t > close_{t-1}` → `UP` (`y = 1`)
-  - `close_t < close_{t-1}` → `DOWN` (`y = 0`)
-  - Exact `0.00%` (`close_t == close_{t-1}`) → `VOID` (excluded from all denominators and streaks)
-- **Probability Mapping**: `p_up = confidence / 100` if `UP`, else `(100 - confidence) / 100`.
-- **Metrics**:
-  - **Hit Rate**: `wins / settled`
-  - **Brier Score**: `mean((p_up - y)^2)` (lower is better; `0.000` perfect, `0.250` coin flip)
-  - **Brier Skill Score (BSS)**: `1 - BS / (p_bar * (1 - p_bar))` where `p_bar` is the empirical up-day base rate (`null` if all settled days share the same outcome)
-  - **Streak**: Consecutive wins (`W#`) or losses (`L#`) across non-VOID settled days
-- **Three Baselines**:
-  1. **Always Up**: Predicts `UP` every day with `p_up = 1.0`.
-  2. **Same as Today**: Momentum baseline predicting tomorrow matches today's `SPY` direction (`p_up = 1.0` if today > 0, `0.0` if today < 0).
-  3. **Coin Flip**: Analytical `p_up = 0.50` every day (exact Brier `0.250`, expected Hit Rate `50%`).
-
----
-
-## Deploying the Static Scoreboard
-
-`site/` is a self-contained static directory with zero external runtime dependencies. Point GitHub Pages or Cloudflare Pages directly at `site/` (no build step required).
+- **Target:** Official adjusted Close-to-Close % change of `SPY`: `((close_t / close_{t-1}) - 1) * 100`.
+- **Forecast Output:** `{"mu_pct": float, "sigma_pct": float, "reason": str}` where `sigma_pct` is a symmetric **±1σ (~68.3%)** interval half-width (`0.05 <= sigma_pct <= 15.0`).
+- **Derived Direction:** `implied_p_up = Phi(mu_pct / sigma_pct)`; `implied_direction` is `UP` (`mu > 0`), `DOWN` (`mu < 0`), or `FLAT` (`mu == 0`).
+- **Primary Score — Closed-Form Gaussian CRPS** (lower is better, in % pts):
+  `CRPS(N(mu, sigma^2), y) = sigma * (z * (2 * Phi(z) - 1) + 2 * phi(z) - 1 / sqrt(pi))`, where `z = (y - mu) / sigma`.
+- **CRPS Skill Score (CRPSS):** `1 - mean_crps_model / mean_crps_premarket_flat` (positive beats the pre-market baseline).
+- **Secondary Metrics:** MAE (`mean(|y - mu|)`), ±1σ Coverage (`mean(|y - mu| <= sigma)`, target ~68.3%), Mean σ, and Derived Directional Hit Rate (excluding `actual == 0.00%` or `mu == 0.00%`).
+- **Anti-Freebie Baselines** (using trailing 20-day realized SPY close-to-close volatility, floor `0.20%`):
+  1. **Pre-market holds flat** (primary): `mu = premarket_pct`
+  2. **Always Up (+0.04%)**: `mu = +0.04%`
+  3. **Same as Yesterday**: `mu = prior_spy_pct_change`

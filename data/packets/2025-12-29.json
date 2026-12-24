@@ -1,0 +1,271 @@
+{
+  "packet_sha256": "71d7d6f6792a5fb5036400fc14a215b0a6322fb7603f052200ef38ab59d3cd53",
+  "payload": {
+    "brand": "NextClose",
+    "cutoff_et": "2025-12-29 09:10 ET",
+    "cutoff_utc": "2025-12-29T14:10:00Z",
+    "headlines": [
+      {
+        "published_utc": "2025-12-29T13:55:00Z",
+        "source": "Mock Digital Assets",
+        "title": "Bitcoin tracks broader risk tone into early US equity trading"
+      },
+      {
+        "published_utc": "2025-12-29T13:40:00Z",
+        "source": "Mock Earnings Desk",
+        "title": "Large-cap earnings guidance keeps sector dispersion elevated"
+      },
+      {
+        "published_utc": "2025-12-29T13:25:00Z",
+        "source": "Mock MarketWire",
+        "title": "US equity futures digest 8:30 AM ET macro release ahead of cash open"
+      },
+      {
+        "published_utc": "2025-12-29T13:10:00Z",
+        "source": "Mock Rates Desk",
+        "title": "Treasury yields stabilize in pre-market trading following overnight bond flows"
+      },
+      {
+        "published_utc": "2025-12-29T12:55:00Z",
+        "source": "Mock Global Brief",
+        "title": "Asian and European indices set mixed tone into the New York opening bell"
+      },
+      {
+        "published_utc": "2025-12-29T12:40:00Z",
+        "source": "Mock Equity Watch",
+        "title": "Semiconductor and cloud leaders active in early pre-market volume"
+      },
+      {
+        "published_utc": "2025-12-29T12:25:00Z",
+        "source": "Mock Commodities",
+        "title": "Crude oil trades near weekly pivot as inventory expectations tighten"
+      },
+      {
+        "published_utc": "2025-12-29T12:10:00Z",
+        "source": "Mock Derivatives",
+        "title": "Volatility gauge hovers near monthly median ahead of cash open"
+      }
+    ],
+    "international": {
+      "GDAXI": {
+        "as_of": "2025-12-29",
+        "close": 20168.86,
+        "name": "DAX Performance Index",
+        "pct_change": 0.2781,
+        "symbol": "^GDAXI"
+      },
+      "N225": {
+        "as_of": "2025-12-29",
+        "close": 40030.9,
+        "name": "Nikkei 225",
+        "pct_change": -0.2604,
+        "symbol": "^N225"
+      }
+    },
+    "macro": {
+      "BTC": {
+        "as_of": "2025-12-26",
+        "close": 95466.3028,
+        "name": "Bitcoin (USD)",
+        "pct_change": -1.345,
+        "symbol": "BTC-USD"
+      },
+      "DXY": {
+        "as_of": "2025-12-26",
+        "close": 104.5106,
+        "name": "US Dollar Index",
+        "pct_change": 0.6971,
+        "symbol": "DX-Y.NYB"
+      },
+      "TNX": {
+        "as_of": "2025-12-26",
+        "close": 4.1005,
+        "name": "10Y US Treasury Yield",
+        "pct_change": -1.1343,
+        "symbol": "^TNX"
+      },
+      "VIX": {
+        "as_of": "2025-12-26",
+        "close": 18.4163,
+        "name": "CBOE Volatility Index",
+        "pct_change": 0.8488,
+        "symbol": "^VIX"
+      },
+      "WTI": {
+        "as_of": "2025-12-26",
+        "close": 71.3615,
+        "name": "WTI Crude Oil",
+        "pct_change": -0.9586,
+        "symbol": "CL=F"
+      }
+    },
+    "premarket_etfs": {
+      "IWM": {
+        "as_of": "2025-12-26",
+        "close": 226.3775,
+        "name": "iShares Russell 2000 ETF",
+        "pct_change": 1.0699,
+        "premarket_pct": -0.9167,
+        "snapshot_utc": "2025-12-29T14:09:00Z",
+        "symbol": "IWM"
+      },
+      "QQQ": {
+        "as_of": "2025-12-26",
+        "close": 527.1223,
+        "name": "Invesco QQQ Trust (Nasdaq-100)",
+        "pct_change": -0.6001,
+        "premarket_pct": -0.9635,
+        "snapshot_utc": "2025-12-29T14:09:00Z",
+        "symbol": "QQQ"
+      },
+      "TLT": {
+        "as_of": "2025-12-26",
+        "close": 90.7189,
+        "name": "iShares 20+ Year Treasury Bond ETF",
+        "pct_change": 0.2101,
+        "premarket_pct": 0.2296,
+        "snapshot_utc": "2025-12-29T14:09:00Z",
+        "symbol": "TLT"
+      }
+    },
+    "prior_close_date": "2025-12-26",
+    "realized_vol_20d_pct": 0.919,
+    "settlement_basis": "adjusted_close",
+    "spy_history": [
+      {
+        "close": 618.7161,
+        "date": "2025-11-28",
+        "pct_change": 0.1996
+      },
+      {
+        "close": 619.8476,
+        "date": "2025-12-01",
+        "pct_change": 0.1829
+      },
+      {
+        "close": 625.8848,
+        "date": "2025-12-02",
+        "pct_change": 0.974
+      },
+      {
+        "close": 625.3892,
+        "date": "2025-12-03",
+        "pct_change": -0.0792
+      },
+      {
+        "close": 617.3892,
+        "date": "2025-12-04",
+        "pct_change": -1.2792
+      },
+      {
+        "close": 617.5614,
+        "date": "2025-12-05",
+        "pct_change": 0.0279
+      },
+      {
+        "close": 614.2266,
+        "date": "2025-12-08",
+        "pct_change": -0.54
+      },
+      {
+        "close": 620.9149,
+        "date": "2025-12-09",
+        "pct_change": 1.0889
+      },
+      {
+        "close": 616.6795,
+        "date": "2025-12-10",
+        "pct_change": -0.6821
+      },
+      {
+        "close": 620.3095,
+        "date": "2025-12-11",
+        "pct_change": 0.5886
+      },
+      {
+        "close": 627.0551,
+        "date": "2025-12-12",
+        "pct_change": 1.0875
+      },
+      {
+        "close": 618.8947,
+        "date": "2025-12-15",
+        "pct_change": -1.3014
+      },
+      {
+        "close": 612.5164,
+        "date": "2025-12-16",
+        "pct_change": -1.0306
+      },
+      {
+        "close": 607.7413,
+        "date": "2025-12-17",
+        "pct_change": -0.7796
+      },
+      {
+        "close": 604.4141,
+        "date": "2025-12-18",
+        "pct_change": -0.5475
+      },
+      {
+        "close": 612.2548,
+        "date": "2025-12-19",
+        "pct_change": 1.2972
+      },
+      {
+        "close": 607.2904,
+        "date": "2025-12-22",
+        "pct_change": -0.8108
+      },
+      {
+        "close": 616.9023,
+        "date": "2025-12-23",
+        "pct_change": 1.5828
+      },
+      {
+        "close": 623.1812,
+        "date": "2025-12-24",
+        "pct_change": 1.0178
+      },
+      {
+        "close": 619.3792,
+        "date": "2025-12-26",
+        "pct_change": -0.6101
+      }
+    ],
+    "spy_premarket": {
+      "premarket_pct": -0.8769,
+      "premarket_price": 613.9479,
+      "premarket_source": "mock:SPY_prepost",
+      "prior_close": 619.3792,
+      "snapshot_utc": "2025-12-29T14:09:00Z"
+    },
+    "spy_prior_close": {
+      "close": 619.3792,
+      "date": "2025-12-26",
+      "pct_change": -0.6101
+    },
+    "target_metric": "close_to_close_pct",
+    "ticker": "SPY",
+    "today_calendar": [
+      {
+        "category": "macro",
+        "event": "ISM Manufacturing PMI",
+        "importance": "high",
+        "time_et": "10:00"
+      }
+    ],
+    "trade_date": "2025-12-29"
+  },
+  "schema_version": "2.0",
+  "sources": {
+    "calendar": "mock",
+    "headlines": "mock",
+    "headlines_filtered_out": 0,
+    "international": "mock",
+    "macro": "mock",
+    "premarket": "mock:SPY_prepost",
+    "premarket_etfs": "mock",
+    "spy": "mock"
+  }
+}

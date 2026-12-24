@@ -1,55 +1,89 @@
-"""Shared Season 1 prompt builder and strict JSON prediction validator."""
+"""Shared NextClose Season 1 prompt builder and strict continuous JSON validator."""
 
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from typing import Any
 
 from arena.data_packet import canonical_json
 
-PROMPT_VERSION = "s1-v1"
-REQUIRED_KEYS = frozenset({"direction", "confidence", "reason"})
-VALID_DIRECTIONS = frozenset({"UP", "DOWN"})
-MIN_CONFIDENCE = 50
-MAX_CONFIDENCE = 100
-MAX_REASON_LENGTH = 400
+PROMPT_VERSION = "s1-v2-nextclose"
+REQUIRED_KEYS = frozenset({"mu_pct", "sigma_pct", "reason"})
+MIN_MU_PCT = -25.0
+MAX_MU_PCT = 25.0
+MIN_SIGMA_PCT = 0.05
+MAX_SIGMA_PCT = 15.0
+MAX_REASON_LENGTH = 200
 
 
 class PredictionValidationError(ValueError):
-    """Raised when a model's response violates the strict Season 1 JSON contract."""
+    """Raised when a model's response violates the strict NextClose JSON contract."""
+
+
+def normal_cdf(x: float) -> float:
+    """Standard normal cumulative distribution function Phi(x)."""
+    return 0.5 * (1.0 + math.erf(float(x) / math.sqrt(2.0)))
+
+
+def normal_pdf(x: float) -> float:
+    """Standard normal probability density function phi(x)."""
+    return math.exp(-0.5 * float(x) * float(x)) / math.sqrt(2.0 * math.pi)
+
+
+def derive_directional_fields(mu_pct: float, sigma_pct: float) -> tuple[float, str]:
+    """Derive implied_p_up = Phi(mu / sigma) and implied_direction from (mu_pct, sigma_pct)."""
+    if sigma_pct <= 0:
+        raise PredictionValidationError(f"sigma_pct must be > 0, got {sigma_pct!r}")
+    p_up = round(normal_cdf(mu_pct / sigma_pct), 6)
+    if mu_pct > 0:
+        direction = "UP"
+    elif mu_pct < 0:
+        direction = "DOWN"
+    else:
+        direction = "FLAT"
+    return p_up, direction
 
 
 @dataclass(frozen=True)
 class ModelPrediction:
-    """Validated prediction returned by a model adapter."""
+    """Validated continuous probabilistic prediction returned by a model adapter."""
 
-    direction: str
-    confidence: int
+    mu_pct: float
+    sigma_pct: float
     reason: str
-    p_up: float
+    implied_p_up: float
+    implied_direction: str
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "direction": self.direction,
-            "confidence": self.confidence,
+            "mu_pct": self.mu_pct,
+            "sigma_pct": self.sigma_pct,
             "reason": self.reason,
-            "p_up": self.p_up,
+            "implied_p_up": self.implied_p_up,
+            "implied_direction": self.implied_direction,
         }
 
 
 SYSTEM_PROMPT = (
-    "You are participating in AI Market Arena (Season 1), a blind daily prediction "
+    "You are participating in NextClose (Season 1), a blind pre-market daily prediction "
     "benchmark experiment (not financial advice). You have NO web search and NO "
-    "external tools. Base your prediction solely on the frozen market data packet "
+    "external tools. Base your forecast solely on the frozen pre-market data packet "
     "provided by the user.\n\n"
-    "Task: Predict whether SPY's split/dividend-adjusted closing price on the next "
-    "trading day will finish UP (higher) or DOWN (lower) relative to the latest "
-    "close in the packet.\n\n"
+    "Task: Forecast today's official Close-to-Close percentage change of SPY "
+    "((close_today / close_yesterday - 1) * 100, split/dividend-adjusted close) "
+    "as a Gaussian predictive distribution N(mu_pct, sigma_pct^2):\n"
+    "- mu_pct: expected SPY Close-to-Close % change (e.g. +0.80 means +0.80%, -0.45 means -0.45%).\n"
+    "- sigma_pct: symmetric +/-1-sigma (~68.3% confidence) interval half-width in % points, "
+    "so there is roughly a 2/3 probability that today's actual SPY Close-to-Close % change lands "
+    "inside [mu_pct - sigma_pct, mu_pct + sigma_pct]. Must satisfy 0.05 <= sigma_pct <= 15.0.\n"
+    "- Scoring: Continuous Ranked Probability Score (CRPS) — sharp, well-calibrated intervals beat "
+    "overconfident or overly wide guesses.\n\n"
     "Output ONLY a single raw JSON object with NO markdown fences, NO extra keys, "
     "and NO surrounding text:\n"
-    '{"direction": "UP" | "DOWN", "confidence": <integer 50..100>, '
-    '"reason": "<one concise sentence under 220 chars referencing the packet data>"}'
+    '{"mu_pct": <float>, "sigma_pct": <float>, '
+    '"reason": "<one concise sentence <= 200 chars referencing the packet data>"}'
 )
 
 
@@ -59,21 +93,24 @@ def build_messages(packet: dict[str, Any]) -> list[dict[str, str]]:
     if not isinstance(payload, dict):
         raise ValueError("Packet is missing canonical 'payload' object")
 
-    as_of_date = payload["as_of_date"]
-    next_day = payload["next_trading_day"]
+    trade_date = payload["trade_date"]
+    prior_close_date = payload["prior_close_date"]
+    cutoff_et = payload.get("cutoff_et", f"{trade_date} 09:10 ET")
+    cutoff_utc = payload.get("cutoff_utc", "")
     ticker = payload.get("ticker", "SPY")
     packet_sha256 = packet.get("packet_sha256", "")
     frozen_json = canonical_json(payload)
 
     user_prompt = (
-        f"Benchmark: AI Market Arena Season 1 ({PROMPT_VERSION})\n"
+        f"Benchmark: NextClose Season 1 ({PROMPT_VERSION})\n"
         f"Ticker: {ticker}\n"
-        f"As-of close date (4:00 PM ET): {as_of_date}\n"
-        f"Target settlement trading day: {next_day}\n"
+        f"Target session (today's official 4:00 PM ET close): {trade_date}\n"
+        f"Reference prior close date: {prior_close_date}\n"
+        f"Pre-market freeze cutoff: {cutoff_et} ({cutoff_utc})\n"
         f"Packet SHA-256: {packet_sha256}\n\n"
-        "Frozen Market Data Packet (canonical JSON):\n"
+        "Frozen Pre-Market Data Packet (canonical JSON):\n"
         f"{frozen_json}\n\n"
-        'Return strict JSON only: {"direction": "UP"|"DOWN", "confidence": 50..100, "reason": "..."}'
+        'Return strict JSON only: {"mu_pct": <float>, "sigma_pct": <float>, "reason": "<one sentence <= 200 chars>"}'
     )
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -81,17 +118,17 @@ def build_messages(packet: dict[str, Any]) -> list[dict[str, str]]:
     ]
 
 
-def prediction_to_p_up(direction: str, confidence: int | float) -> float:
-    """Map (direction, confidence in 50..100) to probability of an UP close."""
-    if direction == "UP":
-        return round(float(confidence) / 100.0, 6)
-    if direction == "DOWN":
-        return round((100.0 - float(confidence)) / 100.0, 6)
-    raise PredictionValidationError(f"Invalid direction: {direction!r}")
+def _validate_finite_number(value: Any, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise PredictionValidationError(f"{name} must be a finite number, got {value!r}")
+    num = float(value)
+    if not math.isfinite(num):
+        raise PredictionValidationError(f"{name} must be finite, got {value!r}")
+    return num
 
 
 def parse_and_validate_prediction(raw_text: str) -> ModelPrediction:
-    """Strictly parse and validate a model's JSON prediction response."""
+    """Strictly parse and validate a model's continuous (mu_pct, sigma_pct, reason) JSON."""
     if not isinstance(raw_text, str):
         raise PredictionValidationError("Response content must be a string")
 
@@ -119,21 +156,16 @@ def parse_and_validate_prediction(raw_text: str) -> ModelPrediction:
     if extra:
         raise PredictionValidationError(f"Unexpected extra keys: {sorted(extra)}")
 
-    direction = parsed["direction"]
-    if not isinstance(direction, str) or direction not in VALID_DIRECTIONS:
+    mu_pct = round(_validate_finite_number(parsed["mu_pct"], "mu_pct"), 4)
+    if mu_pct < MIN_MU_PCT or mu_pct > MAX_MU_PCT:
         raise PredictionValidationError(
-            f"direction must be 'UP' or 'DOWN', got {direction!r}"
+            f"mu_pct {mu_pct} out of allowed range [{MIN_MU_PCT}, {MAX_MU_PCT}]"
         )
 
-    confidence = parsed["confidence"]
-    if isinstance(confidence, bool) or not isinstance(confidence, int):
+    sigma_pct = round(_validate_finite_number(parsed["sigma_pct"], "sigma_pct"), 4)
+    if sigma_pct < MIN_SIGMA_PCT or sigma_pct > MAX_SIGMA_PCT:
         raise PredictionValidationError(
-            f"confidence must be an integer between {MIN_CONFIDENCE} and {MAX_CONFIDENCE}, "
-            f"got {confidence!r}"
-        )
-    if confidence < MIN_CONFIDENCE or confidence > MAX_CONFIDENCE:
-        raise PredictionValidationError(
-            f"confidence {confidence} out of allowed range [{MIN_CONFIDENCE}, {MAX_CONFIDENCE}]"
+            f"sigma_pct {sigma_pct} out of allowed range [{MIN_SIGMA_PCT}, {MAX_SIGMA_PCT}]"
         )
 
     reason = parsed["reason"]
@@ -146,12 +178,14 @@ def parse_and_validate_prediction(raw_text: str) -> ModelPrediction:
         raise PredictionValidationError("reason must be a single line / single sentence")
     if len(reason_clean) > MAX_REASON_LENGTH:
         raise PredictionValidationError(
-            f"reason exceeds max length of {MAX_REASON_LENGTH} characters"
+            f"reason exceeds max length of {MAX_REASON_LENGTH} characters (got {len(reason_clean)})"
         )
 
+    implied_p_up, implied_direction = derive_directional_fields(mu_pct, sigma_pct)
     return ModelPrediction(
-        direction=direction,
-        confidence=confidence,
+        mu_pct=mu_pct,
+        sigma_pct=sigma_pct,
         reason=reason_clean,
-        p_up=prediction_to_p_up(direction, confidence),
+        implied_p_up=implied_p_up,
+        implied_direction=implied_direction,
     )

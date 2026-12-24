@@ -1,9 +1,11 @@
-"""Frozen daily market data packet builder for AI Market Arena (Season 1)."""
+"""Frozen pre-market daily data packet builder for NextClose (Season 1)."""
 
 from __future__ import annotations
 
+import email.utils
 import hashlib
 import json
+import math
 import os
 import re
 import time
@@ -11,20 +13,35 @@ import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
+from zoneinfo import ZoneInfo
 
 import requests
 
 from arena.calendar_utils import (
     latest_trading_day_on_or_before,
-    next_trading_day,
+    previous_trading_day,
     recent_trading_days,
 )
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "2.0"
 MASSIVE_BASE_URL = "https://api.massive.com"
 MASSIVE_MIN_SPACING_SECONDS = 12.6
 DEFAULT_SPY_LOOKBACK_DAYS = 20
 DEFAULT_MAX_HEADLINES = 8
+DEFAULT_CUTOFF_ET = "09:10"
+VOL_FLOOR_PCT = 0.20
+ET_TZ = ZoneInfo("America/New_York")
+
+INTERNATIONAL_SPECS: tuple[tuple[str, str, str], ...] = (
+    ("N225", "^N225", "Nikkei 225"),
+    ("GDAXI", "^GDAXI", "DAX Performance Index"),
+)
+
+PREMARKET_ETF_SPECS: tuple[tuple[str, str, str], ...] = (
+    ("QQQ", "QQQ", "Invesco QQQ Trust (Nasdaq-100)"),
+    ("IWM", "IWM", "iShares Russell 2000 ETF"),
+    ("TLT", "TLT", "iShares 20+ Year Treasury Bond ETF"),
+)
 
 MACRO_SPECS: tuple[tuple[str, str, str], ...] = (
     ("VIX", "^VIX", "CBOE Volatility Index"),
@@ -63,6 +80,25 @@ def verify_packet_sha256(packet: dict[str, Any]) -> bool:
     if not isinstance(expected, str) or not isinstance(payload, dict):
         return False
     return compute_packet_sha256(payload) == expected
+
+
+def compute_cutoff_utc(
+    trade_date: date,
+    cutoff_et: str = DEFAULT_CUTOFF_ET,
+) -> tuple[str, datetime]:
+    """Return `(cutoff_et_label, cutoff_utc_dt)` for `trade_date` in America/New_York."""
+    parts = cutoff_et.strip().split(":")
+    if len(parts) != 2:
+        raise ValueError(f"cutoff_et must be HH:MM, got {cutoff_et!r}")
+    hour, minute = int(parts[0]), int(parts[1])
+    local_dt = datetime(trade_date.year, trade_date.month, trade_date.day, hour, minute, tzinfo=ET_TZ)
+    utc_dt = local_dt.astimezone(timezone.utc)
+    return f"{trade_date.isoformat()} {hour:02d}:{minute:02d} ET", utc_dt
+
+
+def format_utc_iso(dt: datetime) -> str:
+    """Format a timezone-aware datetime as canonical `YYYY-MM-DDTHH:MM:SSZ`."""
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _parse_dotenv_value(path: Path, key_name: str) -> str | None:
@@ -216,7 +252,7 @@ def _compute_daily_pct_changes(
     for d_str in ordered_dates:
         close_val = deduped[d_str]
         if prev_close is not None and prev_close > 0:
-            pct = round(((close_val - prev_close) / prev_close) * 100.0, 4)
+            pct = round(((close_val / prev_close) - 1.0) * 100.0, 4)
         else:
             pct = None
         enriched.append({"date": d_str, "close": close_val, "pct_change": pct})
@@ -227,12 +263,31 @@ def _compute_daily_pct_changes(
     return enriched
 
 
+def compute_realized_vol_20d(
+    spy_history: Sequence[dict[str, Any]],
+    *,
+    floor_pct: float = VOL_FLOOR_PCT,
+) -> float:
+    """Compute trailing sample std dev of SPY Close-to-Close % returns (floored at 0.20%)."""
+    rets = [
+        float(bar["pct_change"])
+        for bar in spy_history
+        if bar.get("pct_change") is not None
+    ]
+    if len(rets) < 2:
+        return round(max(0.90, floor_pct), 4)
+    mean_r = sum(rets) / len(rets)
+    variance = sum((r - mean_r) ** 2 for r in rets) / (len(rets) - 1)
+    vol = math.sqrt(max(0.0, variance))
+    return round(max(vol, floor_pct), 4)
+
+
 def _fetch_spy_via_yfinance(
     as_of: date,
     lookback_days: int = DEFAULT_SPY_LOOKBACK_DAYS,
 ) -> list[dict[str, Any]]:
     """Fetch split/dividend-adjusted SPY daily closes via yfinance with UTC date labels."""
-    import yfinance as yf  # Imported lazily so mock/unit runs remain lightweight.
+    import yfinance as yf
 
     start = as_of - timedelta(days=max(lookback_days * 3, 55))
     end = as_of + timedelta(days=2)
@@ -254,7 +309,7 @@ def _fetch_spy_via_yfinance(
 
     bars: list[dict[str, Any]] = []
     for idx, val in close_col.items():
-        if val is None or val != val:  # NaN check
+        if val is None or val != val:
             continue
         if hasattr(idx, "tz_convert") and idx.tzinfo is not None:
             utc_date_str = idx.tz_convert("UTC").strftime("%Y-%m-%d")
@@ -274,7 +329,7 @@ def fetch_spy_history(
     massive_client: MassiveClient | None = None,
     fallback_env_paths: Sequence[Path] | None = None,
 ) -> tuple[list[dict[str, Any]], str]:
-    """Fetch SPY adjusted daily history: Massive primary (if key set), Yahoo fallback."""
+    """Fetch SPY adjusted daily history up to `as_of`: Massive primary, Yahoo fallback."""
     start = as_of - timedelta(days=max(lookback_days * 3, 55))
 
     client = massive_client
@@ -290,22 +345,66 @@ def fetch_spy_history(
             if filtered:
                 return _compute_daily_pct_changes(filtered, lookback_days=lookback_days), "massive"
         except Exception:
-            # Graceful fallback to Yahoo Finance if Massive fails or rate-limits.
             pass
 
     bars = _fetch_spy_via_yfinance(as_of, lookback_days=lookback_days)
     return bars, "yfinance"
 
 
-def fetch_macro_snapshot(as_of: date) -> tuple[dict[str, dict[str, Any]], str]:
-    """Fetch macro indicators (VIX, TNX, DXY, WTI, BTC) as of `as_of` via yfinance."""
+def _extract_latest_intraday_before_cutoff(
+    symbol: str,
+    cutoff_utc: datetime,
+) -> tuple[float, datetime] | None:
+    """Fetch latest yfinance pre/post-market price strictly at or before `cutoff_utc`."""
+    import yfinance as yf
+
+    try:
+        df = yf.download(
+            symbol,
+            period="5d",
+            interval="5m",
+            prepost=True,
+            auto_adjust=True,
+            progress=False,
+            threads=False,
+        )
+        if df is None or df.empty:
+            return None
+        close_col = df["Close"]
+        if hasattr(close_col, "columns"):
+            close_col = close_col.iloc[:, 0]
+
+        latest: tuple[float, datetime] | None = None
+        for idx, val in close_col.items():
+            if val is None or val != val:
+                continue
+            ts = idx.to_pydatetime() if hasattr(idx, "to_pydatetime") else idx
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=timezone.utc)
+            else:
+                ts = ts.astimezone(timezone.utc)
+            if ts <= cutoff_utc:
+                latest = (float(val), ts)
+        return latest
+    except Exception:
+        return None
+
+
+def _fetch_daily_series_snapshot(
+    specs: Sequence[tuple[str, str, str]],
+    as_of: date,
+    *,
+    cutoff_utc: datetime | None = None,
+    include_premarket: bool = False,
+) -> dict[str, dict[str, Any]]:
+    """Fetch daily closes (and optional pre-market move) for a ticker group via yfinance."""
     import yfinance as yf
 
     start = as_of - timedelta(days=14)
     end = as_of + timedelta(days=2)
     snapshot: dict[str, dict[str, Any]] = {}
 
-    for code, symbol, name in MACRO_SPECS:
+    for code, symbol, name in specs:
         entry: dict[str, Any] = {
             "symbol": symbol,
             "name": name,
@@ -313,6 +412,9 @@ def fetch_macro_snapshot(as_of: date) -> tuple[dict[str, dict[str, Any]], str]:
             "close": None,
             "pct_change": None,
         }
+        if include_premarket:
+            entry["premarket_pct"] = None
+            entry["snapshot_utc"] = None
         try:
             df = yf.download(
                 symbol,
@@ -343,13 +445,93 @@ def fetch_macro_snapshot(as_of: date) -> tuple[dict[str, dict[str, Any]], str]:
                     entry["close"] = round(last_close, 4)
                     if len(rows) >= 2 and rows[-2][1] > 0:
                         prev_close = rows[-2][1]
-                        entry["pct_change"] = round(((last_close - prev_close) / prev_close) * 100.0, 4)
+                        entry["pct_change"] = round(((last_close / prev_close) - 1.0) * 100.0, 4)
+                    if include_premarket and cutoff_utc is not None and last_close > 0:
+                        pm = _extract_latest_intraday_before_cutoff(symbol, cutoff_utc)
+                        if pm is not None:
+                            pm_price, pm_ts = pm
+                            entry["premarket_pct"] = round(((pm_price / last_close) - 1.0) * 100.0, 4)
+                            entry["snapshot_utc"] = format_utc_iso(pm_ts)
         except Exception:
-            # Keep null values so a single macro ticker outage never aborts the packet.
             pass
         snapshot[code] = entry
 
-    return snapshot, "yfinance"
+    return snapshot
+
+
+def fetch_spy_premarket_snapshot(
+    prior_close: float,
+    cutoff_utc: datetime,
+    *,
+    prior_close_date: date,
+) -> dict[str, Any]:
+    """Fetch SPY pre-market % move vs yesterday's close (yfinance prepost -> ES=F fallback)."""
+    spy_pm = _extract_latest_intraday_before_cutoff("SPY", cutoff_utc)
+    if spy_pm is not None and prior_close > 0:
+        price, ts = spy_pm
+        return {
+            "prior_close": round(float(prior_close), 4),
+            "premarket_price": round(price, 4),
+            "premarket_pct": round(((price / float(prior_close)) - 1.0) * 100.0, 4),
+            "premarket_source": "yfinance:SPY_prepost",
+            "snapshot_utc": format_utc_iso(ts),
+        }
+
+    # Fallback: E-mini S&P 500 futures (ES=F) % move vs prior daily close
+    es_daily = _fetch_daily_series_snapshot(
+        [("ES", "ES=F", "E-Mini S&P 500 Futures")],
+        prior_close_date,
+    )["ES"]
+    es_pm = _extract_latest_intraday_before_cutoff("ES=F", cutoff_utc)
+    if es_pm is not None and es_daily.get("close"):
+        es_price, ts = es_pm
+        es_prev = float(es_daily["close"])
+        return {
+            "prior_close": round(float(prior_close), 4),
+            "premarket_price": None,
+            "premarket_pct": round(((es_price / es_prev) - 1.0) * 100.0, 4),
+            "premarket_source": "yfinance:ES=F_fallback",
+            "snapshot_utc": format_utc_iso(ts),
+        }
+
+    return {
+        "prior_close": round(float(prior_close), 4),
+        "premarket_price": None,
+        "premarket_pct": 0.0,
+        "premarket_source": "unavailable_flat_fallback",
+        "snapshot_utc": format_utc_iso(cutoff_utc),
+    }
+
+
+def fetch_macro_snapshot(as_of: date) -> tuple[dict[str, dict[str, Any]], str]:
+    """Fetch macro indicators (VIX, TNX, DXY, WTI, BTC) as of `as_of` via yfinance."""
+    return _fetch_daily_series_snapshot(MACRO_SPECS, as_of), "yfinance"
+
+
+def fetch_international_snapshot(as_of: date) -> tuple[dict[str, dict[str, Any]], str]:
+    """Fetch overnight international indices (Nikkei ^N225, DAX ^GDAXI) via yfinance."""
+    return _fetch_daily_series_snapshot(INTERNATIONAL_SPECS, as_of), "yfinance"
+
+
+def fetch_premarket_etfs_snapshot(
+    prior_close_date: date,
+    cutoff_utc: datetime,
+) -> tuple[dict[str, dict[str, Any]], str]:
+    """Fetch key ETFs (QQQ, IWM, TLT) with pre-market % moves <= cutoff_utc via yfinance."""
+    return (
+        _fetch_daily_series_snapshot(
+            PREMARKET_ETF_SPECS,
+            prior_close_date,
+            cutoff_utc=cutoff_utc,
+            include_premarket=True,
+        ),
+        "yfinance",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Strict RSS headline parsing & look-ahead guard (published_utc <= cutoff_utc)
+# ---------------------------------------------------------------------------
 
 
 def _strip_html(text: str) -> str:
@@ -361,15 +543,42 @@ def _headline_dedupe_key(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
 
 
+def parse_published_utc(raw_published: str | None) -> datetime | None:
+    """Parse an RSS/Atom timestamp into a UTC datetime; return None if missing or naive."""
+    if not raw_published or not isinstance(raw_published, str):
+        return None
+    text = raw_published.strip()
+    if not text:
+        return None
+
+    # Try RFC 2822 (RSS 2.0 pubDate)
+    try:
+        dt = email.utils.parsedate_to_datetime(text)
+        if dt is not None and dt.tzinfo is not None:
+            return dt.astimezone(timezone.utc)
+    except (TypeError, ValueError, IndexError):
+        pass
+
+    # Try ISO-8601 (Atom published/updated)
+    try:
+        iso_candidate = text[:-1] + "+00:00" if text.endswith("Z") else text
+        dt = datetime.fromisoformat(iso_candidate)
+        if dt.tzinfo is not None:
+            return dt.astimezone(timezone.utc)
+    except ValueError:
+        pass
+
+    return None
+
+
 def parse_rss_headlines(xml_text: str, source_name: str) -> list[dict[str, str]]:
-    """Parse RSS 2.0 or Atom feed XML into normalized headline records."""
+    """Parse RSS 2.0 or Atom feed XML into raw headline records."""
     items: list[dict[str, str]] = []
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError:
         return items
 
-    # RSS 2.0 <item>
     for item in root.findall(".//item"):
         title = _strip_html(item.findtext("title") or "")
         link = (item.findtext("link") or "").strip()
@@ -377,7 +586,6 @@ def parse_rss_headlines(xml_text: str, source_name: str) -> list[dict[str, str]]
         if title:
             items.append({"title": title, "source": source_name, "published": pub, "url": link})
 
-    # Atom <entry>
     if not items:
         for entry in root.iter():
             if entry.tag.endswith("}entry") or entry.tag == "entry":
@@ -398,20 +606,38 @@ def parse_rss_headlines(xml_text: str, source_name: str) -> list[dict[str, str]]
     return items
 
 
-def deduplicate_headlines(
+def filter_and_deduplicate_headlines(
     raw_items: Iterable[dict[str, str]],
     *,
+    cutoff_utc: datetime,
     max_items: int = DEFAULT_MAX_HEADLINES,
-) -> list[dict[str, str]]:
-    """Deduplicate headlines by normalized title and URL, preserving feed order."""
+) -> tuple[list[dict[str, str]], int]:
+    """Hard look-ahead guard: drop missing or post-cutoff timestamps, then deduplicate."""
+    cutoff = cutoff_utc.astimezone(timezone.utc)
+    valid_items: list[tuple[datetime, int, dict[str, str]]] = []
+    dropped_count = 0
+
+    for idx, item in enumerate(raw_items):
+        title = _strip_html(item.get("title", ""))
+        if not title:
+            dropped_count += 1
+            continue
+        pub_raw = item.get("published_utc") or item.get("published") or ""
+        pub_dt = parse_published_utc(pub_raw)
+        if pub_dt is None or pub_dt > cutoff:
+            dropped_count += 1
+            continue
+        valid_items.append((pub_dt, idx, item))
+
+    # Sort newest-first (tie-break by original feed order) for deterministic selection
+    valid_items.sort(key=lambda pair: (-pair[0].timestamp(), pair[1]))
+
     seen_titles: set[str] = set()
     seen_urls: set[str] = set()
     result: list[dict[str, str]] = []
 
-    for item in raw_items:
+    for pub_dt, _idx, item in valid_items:
         title = _strip_html(item.get("title", ""))
-        if not title:
-            continue
         title_key = _headline_dedupe_key(title)
         url = (item.get("url") or "").strip()
         if not title_key or title_key in seen_titles:
@@ -425,22 +651,24 @@ def deduplicate_headlines(
             {
                 "title": title,
                 "source": (item.get("source") or "Market Feed").strip(),
-                "published": (item.get("published") or "").strip(),
+                "published_utc": format_utc_iso(pub_dt),
             }
         )
         if len(result) >= max_items:
             break
-    return result
+
+    return result, dropped_count
 
 
 def fetch_market_headlines(
     *,
+    cutoff_utc: datetime,
     feeds: Sequence[tuple[str, str]] = DEFAULT_RSS_FEEDS,
     max_items: int = DEFAULT_MAX_HEADLINES,
     timeout_seconds: float = 10.0,
     session: requests.Session | None = None,
-) -> tuple[list[dict[str, str]], str]:
-    """Fetch and deduplicate top 5-10 market headlines from free public RSS feeds."""
+) -> tuple[list[dict[str, str]], str, int]:
+    """Fetch, strictly filter (published_utc <= cutoff_utc), and deduplicate RSS headlines."""
     http = session or requests.Session()
     collected: list[dict[str, str]] = []
     used_sources: list[str] = []
@@ -450,7 +678,7 @@ def fetch_market_headlines(
             resp = http.get(
                 url,
                 timeout=timeout_seconds,
-                headers={"User-Agent": "AI-Market-Arena/1.0 (+public-rss-reader)"},
+                headers={"User-Agent": "NextClose/1.0 (+https://nextclose.ljding.com)"},
             )
             if resp.status_code != 200:
                 continue
@@ -461,19 +689,21 @@ def fetch_market_headlines(
         except Exception:
             continue
 
-    deduped = deduplicate_headlines(collected, max_items=max_items)
+    deduped, dropped = filter_and_deduplicate_headlines(
+        collected, cutoff_utc=cutoff_utc, max_items=max_items
+    )
     source_label = "rss:" + ",".join(used_sources) if used_sources else "rss:unavailable"
-    return deduped, source_label
+    return deduped, source_label, dropped
 
 
-def load_tomorrow_calendar(
-    target_day: date,
+def load_today_calendar(
+    trade_date: date,
     *,
     base_dir: Path | None = None,
 ) -> list[dict[str, str]]:
-    """Load scheduled macro/earnings events for `target_day` from local calendar files if present."""
+    """Load scheduled macro/earnings events for `trade_date` from local calendar files."""
     root = base_dir or Path.cwd()
-    per_day_file = root / "data" / "calendar" / f"{target_day.isoformat()}.json"
+    per_day_file = root / "data" / "calendar" / f"{trade_date.isoformat()}.json"
     if per_day_file.is_file():
         data = json.loads(per_day_file.read_text(encoding="utf-8"))
         if isinstance(data, list):
@@ -482,8 +712,8 @@ def load_tomorrow_calendar(
     shared_file = root / "config" / "calendar.json"
     if shared_file.is_file():
         data = json.loads(shared_file.read_text(encoding="utf-8"))
-        if isinstance(data, dict) and isinstance(data.get(target_day.isoformat()), list):
-            return _normalize_calendar_events(data[target_day.isoformat()])
+        if isinstance(data, dict) and isinstance(data.get(trade_date.isoformat()), list):
+            return _normalize_calendar_events(data[trade_date.isoformat()])
 
     return []
 
@@ -523,12 +753,11 @@ def mock_spy_close_map(start_date: date, end_date: date) -> dict[str, float]:
     price = _MOCK_ANCHOR_SPY
     series: dict[str, float] = {}
 
-    # Walk trading days forward from anchor so each calendar date always maps to the same price.
     while cur <= end_date:
         if cur.weekday() < 5:
-            u = _deterministic_unit_float(f"mock-spy-ret:{cur.isoformat()}")
-            # Daily return roughly in [-1.45%, +1.65%] with slight positive equity drift.
-            daily_ret = (u - 0.47) * 0.031
+            u = _deterministic_unit_float(f"nextclose-spy-ret:{cur.isoformat()}")
+            # Realistic daily return roughly in [-1.55%, +1.65%] with subtle equity drift
+            daily_ret = (u - 0.485) * 0.032
             price = round(price * (1.0 + daily_ret), 4)
             series[cur.isoformat()] = price
         cur += timedelta(days=1)
@@ -537,20 +766,89 @@ def mock_spy_close_map(start_date: date, end_date: date) -> dict[str, float]:
 
 
 def generate_mock_spy_history(
-    as_of: date,
+    prior_close_date: date,
     *,
     lookback_days: int = DEFAULT_SPY_LOOKBACK_DAYS,
 ) -> list[dict[str, Any]]:
-    """Return `lookback_days` deterministic mock SPY daily bars ending on/before `as_of`."""
-    days = recent_trading_days(as_of, lookback_days + 1)
+    """Return `lookback_days` deterministic mock SPY daily bars ending on `prior_close_date`."""
+    days = recent_trading_days(prior_close_date, lookback_days + 1)
     close_map = mock_spy_close_map(days[0], days[-1])
     raw = [{"date": d.isoformat(), "close": close_map[d.isoformat()]} for d in days]
     return _compute_daily_pct_changes(raw, lookback_days=lookback_days)
 
 
-def generate_mock_macro_snapshot(as_of: date) -> dict[str, dict[str, Any]]:
-    """Return deterministic offline macro indicators for `as_of`."""
-    d_str = latest_trading_day_on_or_before(as_of).isoformat()
+def generate_mock_spy_premarket(
+    trade_date: date,
+    prior_close: float,
+    cutoff_utc: datetime,
+) -> dict[str, Any]:
+    """Return deterministic mock pre-market SPY snapshot (partially correlated with day move)."""
+    close_map = mock_spy_close_map(previous_trading_day(trade_date), trade_date)
+    actual_close = close_map.get(trade_date.isoformat(), prior_close)
+    actual_pct = ((actual_close / prior_close) - 1.0) * 100.0 if prior_close > 0 else 0.0
+    noise = (_deterministic_unit_float(f"nextclose-pm-noise:{trade_date.isoformat()}") - 0.5) * 0.85
+    premarket_pct = round(max(-2.5, min(2.5, 0.35 * actual_pct + noise)), 4)
+    pm_price = round(prior_close * (1.0 + premarket_pct / 100.0), 4)
+    return {
+        "prior_close": round(float(prior_close), 4),
+        "premarket_price": pm_price,
+        "premarket_pct": premarket_pct,
+        "premarket_source": "mock:SPY_prepost",
+        "snapshot_utc": format_utc_iso(cutoff_utc - timedelta(minutes=1)),
+    }
+
+
+def generate_mock_international(trade_date: date) -> dict[str, dict[str, Any]]:
+    """Return deterministic mock Nikkei & DAX overnight snapshots."""
+    d_str = trade_date.isoformat()
+    bases = {"N225": (39200.0, 850.0), "GDAXI": (20450.0, 420.0)}
+    out: dict[str, dict[str, Any]] = {}
+    for code, symbol, name in INTERNATIONAL_SPECS:
+        base, spread = bases[code]
+        u = _deterministic_unit_float(f"mock-intl:{code}:{d_str}")
+        u_chg = _deterministic_unit_float(f"mock-intl-chg:{code}:{d_str}")
+        out[code] = {
+            "symbol": symbol,
+            "name": name,
+            "as_of": d_str,
+            "close": round(base + (u - 0.5) * 2.0 * spread, 2),
+            "pct_change": round((u_chg - 0.49) * 2.6, 4),
+        }
+    return out
+
+
+def generate_mock_premarket_etfs(
+    prior_close_date: date,
+    trade_date: date,
+    cutoff_utc: datetime,
+    spy_premarket_pct: float,
+) -> dict[str, dict[str, Any]]:
+    """Return deterministic mock QQQ, IWM, TLT pre-market snapshots."""
+    d_str = trade_date.isoformat()
+    bases = {"QQQ": (515.0, 14.0, 1.2), "IWM": (224.0, 7.0, 1.1), "TLT": (91.5, 2.8, -0.35)}
+    out: dict[str, dict[str, Any]] = {}
+    snap_utc = format_utc_iso(cutoff_utc - timedelta(minutes=1))
+    for code, symbol, name in PREMARKET_ETF_SPECS:
+        base, spread, beta = bases[code]
+        u = _deterministic_unit_float(f"mock-etf:{code}:{d_str}")
+        u_chg = _deterministic_unit_float(f"mock-etf-chg:{code}:{d_str}")
+        u_pm = _deterministic_unit_float(f"mock-etf-pm:{code}:{d_str}")
+        pm_pct = round(beta * spy_premarket_pct + (u_pm - 0.5) * 0.45, 4)
+        out[code] = {
+            "symbol": symbol,
+            "name": name,
+            "as_of": prior_close_date.isoformat(),
+            "close": round(base + (u - 0.5) * 2.0 * spread, 4),
+            "pct_change": round((u_chg - 0.49) * 2.4, 4),
+            "premarket_pct": pm_pct,
+            "snapshot_utc": snap_utc,
+        }
+    return out
+
+
+def generate_mock_macro_snapshot(prior_close_date: date) -> dict[str, dict[str, Any]]:
+    """Return deterministic offline macro indicators."""
+    d_str = prior_close_date.isoformat()
     bases = {
         "VIX": (16.4, 2.8),
         "TNX": (4.22, 0.14),
@@ -563,25 +861,21 @@ def generate_mock_macro_snapshot(as_of: date) -> dict[str, dict[str, Any]]:
         base, spread = bases[code]
         u = _deterministic_unit_float(f"mock-macro:{code}:{d_str}")
         u_prev = _deterministic_unit_float(f"mock-macro-chg:{code}:{d_str}")
-        close_val = round(base + (u - 0.5) * 2.0 * spread, 4)
-        pct_chg = round((u_prev - 0.49) * 4.2, 4)
         snapshot[code] = {
             "symbol": symbol,
             "name": name,
             "as_of": d_str,
-            "close": close_val,
-            "pct_change": pct_chg,
+            "close": round(base + (u - 0.5) * 2.0 * spread, 4),
+            "pct_change": round((u_prev - 0.49) * 4.2, 4),
         }
     return snapshot
 
 
-def generate_mock_calendar(target_day: date) -> list[dict[str, str]]:
-    """Return deterministic mock macro/earnings calendar items for `target_day`."""
-    weekday = target_day.weekday()
+def generate_mock_calendar(trade_date: date) -> list[dict[str, str]]:
+    """Return deterministic mock macro/earnings calendar items for `trade_date`."""
     templates = {
         0: [
             {"time_et": "10:00", "category": "macro", "event": "ISM Manufacturing PMI", "importance": "high"},
-            {"time_et": "16:05", "category": "earnings", "event": "Large-cap Industrials Q4 preview", "importance": "medium"},
         ],
         1: [
             {"time_et": "08:30", "category": "macro", "event": "US Retail Sales (MoM)", "importance": "high"},
@@ -600,35 +894,40 @@ def generate_mock_calendar(target_day: date) -> list[dict[str, str]]:
             {"time_et": "10:00", "category": "macro", "event": "University of Michigan Consumer Sentiment", "importance": "medium"},
         ],
     }
-    return templates.get(weekday, [])
+    return templates.get(trade_date.weekday(), [])
 
 
-def generate_mock_headlines(as_of: date, max_items: int = DEFAULT_MAX_HEADLINES) -> list[dict[str, str]]:
-    """Return 5-10 deterministic mock market headlines for offline testing."""
-    d_str = latest_trading_day_on_or_before(as_of).isoformat()
+def generate_mock_headlines(
+    trade_date: date,
+    cutoff_utc: datetime,
+    max_items: int = DEFAULT_MAX_HEADLINES,
+) -> list[dict[str, str]]:
+    """Return 5-10 deterministic mock headlines strictly timestamped <= cutoff_utc."""
+    d_str = trade_date.isoformat()
     pool = [
-        ("US equities finish mixed as Treasury yields steady ahead of macro releases", "Mock MarketWire"),
-        ("Semiconductor and cloud leaders set the pace in afternoon S&P 500 volume", "Mock Finance Daily"),
-        ("Federal Reserve officials emphasize data-dependent policy path in remarks", "Mock Macro Desk"),
+        ("US equity futures digest 8:30 AM ET macro release ahead of cash open", "Mock MarketWire"),
+        ("Treasury yields stabilize in pre-market trading following overnight bond flows", "Mock Rates Desk"),
+        ("Asian and European indices set mixed tone into the New York opening bell", "Mock Global Brief"),
+        ("Semiconductor and cloud leaders active in early pre-market volume", "Mock Equity Watch"),
         ("Crude oil trades near weekly pivot as inventory expectations tighten", "Mock Commodities"),
-        ("Volatility index hovers near quarterly median amid balanced options flow", "Mock Derivatives"),
-        ("US dollar index consolidates against major peers ahead of inflation print", "Mock FX Brief"),
-        ("Corporate guidance revisions point to resilient margins across industrials", "Mock Equity Watch"),
-        ("Bitcoin tracks broader risk appetite as institutional ETF flows normalize", "Mock Digital Assets"),
-        ("Credit spreads stay contained despite heavier investment-grade issuance", "Mock Credit Desk"),
+        ("Volatility gauge hovers near monthly median ahead of cash open", "Mock Derivatives"),
+        ("US dollar index consolidates against major peers after overnight FX session", "Mock FX Brief"),
+        ("Bitcoin tracks broader risk tone into early US equity trading", "Mock Digital Assets"),
+        ("Large-cap earnings guidance keeps sector dispersion elevated", "Mock Earnings Desk"),
     ]
-    # Rotate deterministically by date while keeping 5-10 clean items.
     offset = int(_deterministic_unit_float(f"mock-headlines:{d_str}") * len(pool))
     rotated = pool[offset:] + pool[:offset]
     count = max(5, min(max_items, len(rotated)))
-    return [
+    raw = [
         {
             "title": title,
             "source": source,
-            "published": f"{d_str}T20:30:00Z",
+            "published_utc": format_utc_iso(cutoff_utc - timedelta(minutes=15 * (idx + 1))),
         }
-        for title, source in rotated[:count]
+        for idx, (title, source) in enumerate(rotated[:count])
     ]
+    filtered, _ = filter_and_deduplicate_headlines(raw, cutoff_utc=cutoff_utc, max_items=max_items)
+    return filtered
 
 
 # ---------------------------------------------------------------------------
@@ -638,30 +937,42 @@ def generate_mock_headlines(as_of: date, max_items: int = DEFAULT_MAX_HEADLINES)
 
 def assemble_packet(
     *,
-    as_of: date,
+    trade_date: date,
+    cutoff_et_label: str,
+    cutoff_utc: datetime,
     spy_history: list[dict[str, Any]],
+    spy_premarket: dict[str, Any],
+    international: dict[str, dict[str, Any]],
+    premarket_etfs: dict[str, dict[str, Any]],
     macro: dict[str, dict[str, Any]],
-    tomorrow_calendar: list[dict[str, str]],
+    today_calendar: list[dict[str, str]],
     headlines: list[dict[str, str]],
-    sources: dict[str, str],
+    sources: dict[str, Any],
 ) -> dict[str, Any]:
-    """Assemble a canonical frozen market data packet with SHA-256 checksum."""
+    """Assemble a canonical frozen NextClose pre-market data packet with SHA-256."""
     if not spy_history:
         raise ValueError("spy_history must contain at least one trading bar")
 
-    trading_as_of = date.fromisoformat(spy_history[-1]["date"])
-    target_day = next_trading_day(trading_as_of)
+    prior_bar = spy_history[-1]
+    realized_vol = compute_realized_vol_20d(spy_history)
 
     payload: dict[str, Any] = {
-        "as_of_date": trading_as_of.isoformat(),
-        "next_trading_day": target_day.isoformat(),
-        "market_close_et": "16:00",
+        "brand": "NextClose",
+        "trade_date": trade_date.isoformat(),
+        "prior_close_date": prior_bar["date"],
+        "cutoff_et": cutoff_et_label,
+        "cutoff_utc": format_utc_iso(cutoff_utc),
         "ticker": "SPY",
+        "target_metric": "close_to_close_pct",
         "settlement_basis": "adjusted_close",
-        "spy_latest": spy_history[-1],
+        "spy_prior_close": prior_bar,
+        "realized_vol_20d_pct": realized_vol,
+        "spy_premarket": spy_premarket,
         "spy_history": spy_history,
+        "international": international,
+        "premarket_etfs": premarket_etfs,
         "macro": macro,
-        "tomorrow_calendar": tomorrow_calendar,
+        "today_calendar": today_calendar,
         "headlines": headlines,
     }
     packet_sha256 = compute_packet_sha256(payload)
@@ -674,52 +985,80 @@ def assemble_packet(
 
 
 def build_daily_packet(
-    as_of: date,
+    trade_date: date,
     *,
     mock: bool = False,
+    cutoff_et: str = DEFAULT_CUTOFF_ET,
     lookback_days: int = DEFAULT_SPY_LOOKBACK_DAYS,
     max_headlines: int = DEFAULT_MAX_HEADLINES,
     base_dir: Path | None = None,
     massive_client: MassiveClient | None = None,
 ) -> dict[str, Any]:
-    """Build a frozen daily market data packet (live or deterministic offline mock)."""
-    trading_day = latest_trading_day_on_or_before(as_of)
-    target_day = next_trading_day(trading_day)
+    """Build a frozen pre-market NextClose daily data packet (live or offline mock)."""
+    session_date = latest_trading_day_on_or_before(trade_date)
+    prior_day = previous_trading_day(session_date)
+    cutoff_et_label, cutoff_utc = compute_cutoff_utc(session_date, cutoff_et=cutoff_et)
 
     if mock:
-        spy_history = generate_mock_spy_history(trading_day, lookback_days=lookback_days)
-        macro = generate_mock_macro_snapshot(trading_day)
-        calendar = load_tomorrow_calendar(target_day, base_dir=base_dir) or generate_mock_calendar(target_day)
-        headlines = generate_mock_headlines(trading_day, max_items=max_headlines)
-        sources = {
+        spy_history = generate_mock_spy_history(prior_day, lookback_days=lookback_days)
+        prior_close = float(spy_history[-1]["close"])
+        spy_premarket = generate_mock_spy_premarket(session_date, prior_close, cutoff_utc)
+        international = generate_mock_international(session_date)
+        premarket_etfs = generate_mock_premarket_etfs(
+            prior_day, session_date, cutoff_utc, spy_premarket["premarket_pct"]
+        )
+        macro = generate_mock_macro_snapshot(prior_day)
+        calendar = load_today_calendar(session_date, base_dir=base_dir) or generate_mock_calendar(session_date)
+        headlines = generate_mock_headlines(session_date, cutoff_utc, max_items=max_headlines)
+        sources: dict[str, Any] = {
             "spy": "mock",
+            "premarket": spy_premarket["premarket_source"],
+            "international": "mock",
+            "premarket_etfs": "mock",
             "macro": "mock",
             "calendar": "mock",
             "headlines": "mock",
+            "headlines_filtered_out": 0,
         }
     else:
         spy_history, spy_src = fetch_spy_history(
-            trading_day,
+            prior_day,
             lookback_days=lookback_days,
             massive_client=massive_client,
         )
-        effective_as_of = date.fromisoformat(spy_history[-1]["date"])
-        effective_target = next_trading_day(effective_as_of)
-        macro, macro_src = fetch_macro_snapshot(effective_as_of)
-        calendar = load_tomorrow_calendar(effective_target, base_dir=base_dir)
-        headlines, hl_src = fetch_market_headlines(max_items=max_headlines)
+        effective_prior = date.fromisoformat(spy_history[-1]["date"])
+        prior_close = float(spy_history[-1]["close"])
+        spy_premarket = fetch_spy_premarket_snapshot(
+            prior_close, cutoff_utc, prior_close_date=effective_prior
+        )
+        international, intl_src = fetch_international_snapshot(session_date)
+        premarket_etfs, etf_src = fetch_premarket_etfs_snapshot(effective_prior, cutoff_utc)
+        macro, macro_src = fetch_macro_snapshot(effective_prior)
+        calendar = load_today_calendar(session_date, base_dir=base_dir)
+        headlines, hl_src, dropped = fetch_market_headlines(
+            cutoff_utc=cutoff_utc, max_items=max_headlines
+        )
         sources = {
             "spy": spy_src,
+            "premarket": spy_premarket["premarket_source"],
+            "international": intl_src,
+            "premarket_etfs": etf_src,
             "macro": macro_src,
             "calendar": "local_file" if calendar else "empty",
             "headlines": hl_src,
+            "headlines_filtered_out": dropped,
         }
 
     return assemble_packet(
-        as_of=trading_day,
+        trade_date=session_date,
+        cutoff_et_label=cutoff_et_label,
+        cutoff_utc=cutoff_utc,
         spy_history=spy_history,
+        spy_premarket=spy_premarket,
+        international=international,
+        premarket_etfs=premarket_etfs,
         macro=macro,
-        tomorrow_calendar=calendar,
+        today_calendar=calendar,
         headlines=headlines,
         sources=sources,
     )
@@ -729,9 +1068,9 @@ def save_packet(packet: dict[str, Any], packets_dir: Path) -> Path:
     """Persist a frozen data packet to `data/packets/YYYY-MM-DD.json`."""
     if not verify_packet_sha256(packet):
         raise ValueError("Packet SHA-256 verification failed prior to save")
-    as_of_date = packet["payload"]["as_of_date"]
+    trade_date = packet["payload"]["trade_date"]
     packets_dir.mkdir(parents=True, exist_ok=True)
-    out_path = packets_dir / f"{as_of_date}.json"
+    out_path = packets_dir / f"{trade_date}.json"
     out_path.write_text(
         json.dumps(packet, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
         encoding="utf-8",

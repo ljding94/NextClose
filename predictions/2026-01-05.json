@@ -1,0 +1,162 @@
+{
+  "brand_name": "NextClose",
+  "created_at_utc": "2026-12-24T00:04:44Z",
+  "cutoff_et": "2026-01-05 09:10 ET",
+  "cutoff_utc": "2026-01-05T14:10:00Z",
+  "day_number": 6,
+  "mode": "mock",
+  "packet_path": "data/packets/2026-01-05.json",
+  "packet_sha256": "a5f8f4d78b33f9e0ed2b89329cbe2daef8e56dc3001b214791cc7d99f1617884",
+  "predictions": {
+    "claude": {
+      "display_name": "Claude",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.180946,
+      "latency_ms": 1,
+      "model_id": "anthropic/claude-sonnet-5.6",
+      "mu_pct": -0.93,
+      "raw_model": "mock:anthropic/claude-sonnet-5.6",
+      "reason": "Cautious pre-market setup (-0.83%, VIX 16.2) argues for a modest pullback into close.",
+      "sigma_pct": 1.02,
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "gemini": {
+      "display_name": "Gemini",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.16787,
+      "latency_ms": 1,
+      "model_id": "google/gemini-helium",
+      "mu_pct": -1.03,
+      "raw_model": "mock:google/gemini-helium",
+      "reason": "Pre-market SPY -0.83% with VIX 16.2 points toward mild intraday fade before the close.",
+      "sigma_pct": 1.07,
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "gpt": {
+      "display_name": "GPT",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.237525,
+      "latency_ms": 1,
+      "model_id": "openai/gpt-6.2-sol",
+      "mu_pct": -0.65,
+      "raw_model": "mock:openai/gpt-6.2-sol",
+      "reason": "Pre-market -0.83% and macro cross-currents (VIX 16.2) keep bias slightly negative.",
+      "sigma_pct": 0.91,
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "grok": {
+      "display_name": "Grok",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.270563,
+      "latency_ms": 1,
+      "model_id": "x-ai/grok-4.7",
+      "mu_pct": -0.66,
+      "raw_model": "mock:x-ai/grok-4.7",
+      "reason": "Early positioning after -0.83% pre-market and VIX 16.2 skews toward a softer cash close.",
+      "sigma_pct": 1.08,
+      "usage": {
+        "completion_tokens": 0,
+        "prompt_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  },
+  "premarket_pct": -0.8333,
+  "premarket_snapshot_utc": "2026-01-05T14:09:00Z",
+  "premarket_source": "mock:SPY_prepost",
+  "prior_close_date": "2026-01-02",
+  "prior_spy_close": 631.5411,
+  "prior_spy_pct_change": 1.9288,
+  "prompt_version": "s1-v2-nextclose",
+  "realized_vol_20d_pct": 1.0989,
+  "schema_version": "2.0",
+  "season": 1,
+  "season_name": "Season 1",
+  "settlement": {
+    "actual_close": 622.6318,
+    "actual_direction": "DOWN",
+    "actual_pct_change": -1.4107,
+    "baseline_results": {
+      "always_up": {
+        "abs_error_pct": 1.4507,
+        "crps": 0.926565,
+        "directional_correct": false,
+        "directional_outcome": "MISS",
+        "in_1sigma": false,
+        "mu_pct": 0.04,
+        "sigma_pct": 1.0989,
+        "z_score": -1.3201
+      },
+      "premarket_flat": {
+        "abs_error_pct": 0.5774,
+        "crps": 0.375131,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "mu_pct": -0.8333,
+        "sigma_pct": 1.0989,
+        "z_score": -0.5254
+      },
+      "same_as_yesterday": {
+        "abs_error_pct": 3.3395,
+        "crps": 2.720244,
+        "directional_correct": false,
+        "directional_outcome": "MISS",
+        "in_1sigma": false,
+        "mu_pct": 1.9288,
+        "sigma_pct": 1.0989,
+        "z_score": -3.0389
+      }
+    },
+    "prev_close": 631.5411,
+    "results": {
+      "claude": {
+        "abs_error_pct": 0.4807,
+        "crps": 0.32711,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.4713
+      },
+      "gemini": {
+        "abs_error_pct": 0.3807,
+        "crps": 0.303528,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.3558
+      },
+      "gpt": {
+        "abs_error_pct": 0.7607,
+        "crps": 0.452546,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.8359
+      },
+      "grok": {
+        "abs_error_pct": 0.7507,
+        "crps": 0.452568,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.6951
+      }
+    },
+    "settled_at_utc": "2026-12-24T00:04:44Z",
+    "status": "SETTLED"
+  },
+  "trade_date": "2026-01-05"
+}

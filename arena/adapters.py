@@ -1,4 +1,4 @@
-"""Decoupled model adapters (OpenRouter live adapter + deterministic MockAdapter)."""
+"""Decoupled model adapters for NextClose (OpenRouter live + deterministic MockAdapter)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ DEFAULT_OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 
 @dataclass(frozen=True)
 class SlotConfig:
-    """Configuration for one AI Market Arena contender slot."""
+    """Configuration for one NextClose contender slot."""
 
     slot: str
     display_name: str
@@ -53,7 +53,7 @@ class AdapterResponse:
 
 
 class ModelAdapter(ABC):
-    """Abstract interface for invoking a model on the shared Season 1 prompt."""
+    """Abstract interface for invoking a model on the shared NextClose prompt."""
 
     @abstractmethod
     def predict(
@@ -62,7 +62,7 @@ class ModelAdapter(ABC):
         messages: list[dict[str, str]],
         packet: dict[str, Any],
     ) -> AdapterResponse:
-        """Invoke the model and return a strictly validated prediction."""
+        """Invoke the model and return a strictly validated continuous prediction."""
 
 
 class OpenRouterAdapter(ModelAdapter):
@@ -102,7 +102,8 @@ class OpenRouterAdapter(ModelAdapter):
         headers = {
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
-            "X-Title": "AI Market Arena",
+            "HTTP-Referer": "https://nextclose.ljding.com",
+            "X-Title": "NextClose",
         }
         payload: dict[str, Any] = {
             "model": slot.model_id,
@@ -122,7 +123,6 @@ class OpenRouterAdapter(ModelAdapter):
                 json=payload,
                 timeout=self.timeout_seconds,
             )
-            # If a provider rejects optional params, retry once with offending keys dropped.
             if resp.status_code == 400:
                 err_lower = (resp.text or "").lower()
                 retry_payload = dict(payload)
@@ -157,7 +157,6 @@ class OpenRouterAdapter(ModelAdapter):
         message = choices[0].get("message") or {}
         content = message.get("content")
         if isinstance(content, list):
-            # Handle structured text blocks if a provider returns content parts.
             content = "".join(
                 part.get("text", "") for part in content if isinstance(part, dict)
             )
@@ -183,24 +182,32 @@ class OpenRouterAdapter(ModelAdapter):
 
 
 class MockAdapter(ModelAdapter):
-    """Deterministic offline adapter for zero-spend testing and dry runs."""
+    """Deterministic offline continuous adapter for zero-spend testing and dry runs."""
+
+    _SLOT_PROFILE: dict[str, tuple[float, float]] = {
+        # (mu_bias, sigma_multiplier) so each contender has a distinct calibration profile
+        "gemini": (0.08, 0.92),
+        "gpt": (0.02, 0.88),
+        "grok": (-0.06, 1.08),
+        "claude": (0.00, 0.98),
+    }
 
     _STYLES: dict[str, tuple[str, str]] = {
         "gemini": (
-            "SPY closed {spy_pct:+.2f}% with VIX at {vix}, favoring steady follow-through on the next session.",
-            "SPY closed {spy_pct:+.2f}% with VIX at {vix}, pointing toward modest mean-reversion pressure tomorrow.",
+            "Pre-market SPY {pm:+.2f}% and VIX {vix} favor modest follow-through into the 4:00 PM ET close.",
+            "Pre-market SPY {pm:+.2f}% with VIX {vix} points toward mild intraday fade before the close.",
         ),
         "gpt": (
-            "Recent 20-day SPY trend ({spy_pct:+.2f}% today) and contained volatility (VIX {vix}) lean constructive.",
-            "Macro cross-currents with VIX at {vix} after today's {spy_pct:+.2f}% SPY move tilt risk slightly lower.",
+            "Anchored near {pm:+.2f}% pre-market with {vol:.2f}% 20d vol; risk tone supports slight upside.",
+            "Pre-market {pm:+.2f}% and macro cross-currents (VIX {vix}) keep bias slightly negative.",
         ),
         "grok": (
-            "Momentum into the {as_of} close ({spy_pct:+.2f}%) and firm risk tone support another push higher.",
-            "Short-term exhaustion after {spy_pct:+.2f}% SPY action and macro event risk favor a pullback.",
+            "Overnight tape ({pm:+.2f}% pre-market) and balanced breadth lean higher with wider {vol:.2f}% vol.",
+            "Early positioning after {pm:+.2f}% pre-market and VIX {vix} skews toward a softer cash close.",
         ),
         "claude": (
-            "Balanced breadth around SPY's {spy_pct:+.2f}% session and stable macro yields suggest a mild upward drift.",
-            "Cautious positioning ahead of tomorrow's calendar with VIX at {vix} leans toward a softer close.",
+            "Pre-market SPY {pm:+.2f}% and contained VIX ({vix}) support a calibrated upward close-to-close drift.",
+            "Cautious pre-market setup ({pm:+.2f}%, VIX {vix}) argues for a modest pullback into close.",
         ),
     }
 
@@ -212,30 +219,31 @@ class MockAdapter(ModelAdapter):
     ) -> AdapterResponse:
         packet_sha = str(packet.get("packet_sha256") or "")
         payload = packet.get("payload") or {}
-        spy_latest = payload.get("spy_latest") or {}
-        spy_pct = float(spy_latest.get("pct_change") or 0.0)
-        as_of = str(payload.get("as_of_date") or "latest")
+        pm_pct = float((payload.get("spy_premarket") or {}).get("premarket_pct") or 0.0)
+        vol_20d = float(payload.get("realized_vol_20d_pct") or 0.90)
         vix_val = (payload.get("macro") or {}).get("VIX", {}).get("close")
         vix_str = f"{float(vix_val):.1f}" if vix_val is not None else "n/a"
 
         digest = hashlib.sha256(f"{slot.slot}:{packet_sha}".encode("utf-8")).digest()
-        # Deterministic direction and confidence in [53, 78].
-        direction = "UP" if (digest[0] % 100) < 56 else "DOWN"
-        confidence = 53 + (digest[1] % 26)
+        u1 = int.from_bytes(digest[0:4], "big") / float(1 << 32)
+        u2 = int.from_bytes(digest[4:8], "big") / float(1 << 32)
+
+        bias, sig_mult = self._SLOT_PROFILE.get(slot.slot, (0.0, 1.0))
+        mu_pct = round(pm_pct + bias + (u1 - 0.5) * 0.95, 2)
+        sigma_pct = round(max(0.25, min(2.40, vol_20d * sig_mult * (0.82 + 0.36 * u2))), 2)
 
         up_tpl, down_tpl = self._STYLES.get(
             slot.slot,
             (
-                "Frozen packet indicators after SPY {spy_pct:+.2f}% lean modestly higher.",
-                "Frozen packet indicators after SPY {spy_pct:+.2f}% lean modestly lower.",
+                "Pre-market SPY {pm:+.2f}% and {vol:.2f}% 20d vol lean modestly higher.",
+                "Pre-market SPY {pm:+.2f}% and {vol:.2f}% 20d vol lean modestly lower.",
             ),
         )
-        template = up_tpl if direction == "UP" else down_tpl
-        reason = template.format(spy_pct=spy_pct, vix=vix_str, as_of=as_of)
+        template = up_tpl if mu_pct >= 0 else down_tpl
+        reason = template.format(pm=pm_pct, vol=vol_20d, vix=vix_str)[:200]
 
-        # Pass through the exact same strict JSON validator as live OpenRouter responses.
         raw_json = json.dumps(
-            {"direction": direction, "confidence": confidence, "reason": reason},
+            {"mu_pct": mu_pct, "sigma_pct": sigma_pct, "reason": reason},
             ensure_ascii=False,
         )
         prediction = parse_and_validate_prediction(raw_json)

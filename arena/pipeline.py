@@ -1,4 +1,4 @@
-"""End-to-end CLI pipeline for AI Market Arena (Season 1)."""
+"""End-to-end CLI pipeline for NextClose (Season 1 pre-market + evening scoring loop)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,9 @@ from typing import Any, Sequence
 
 from arena.adapters import ModelAdapter, MockAdapter, OpenRouterAdapter, SlotConfig
 from arena.calendar_utils import latest_trading_day_on_or_before, recent_trading_days
+from arena.chart import write_daily_error_bar_chart
 from arena.data_packet import (
+    DEFAULT_CUTOFF_ET,
     build_daily_packet,
     fetch_spy_history,
     load_packet,
@@ -21,10 +23,10 @@ from arena.data_packet import (
 from arena.prompt import PROMPT_VERSION, build_messages
 from arena.scoring import score_arena, settle_prediction_record
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "2.0"
 DISCLAIMER = (
-    "AI Market Arena is a blind daily prediction experiment for research and "
-    "benchmarking only — not financial advice."
+    "NextClose is an experimental blind AI market-forecasting benchmark for research "
+    "and evaluation only — not financial advice."
 )
 
 
@@ -47,20 +49,20 @@ def load_models_config(config_path: Path) -> dict[str, Any]:
 
 
 def load_all_predictions(predictions_dir: Path) -> list[dict[str, Any]]:
-    """Load all `predictions/YYYY-MM-DD.json` records sorted chronologically by `as_of_date`."""
+    """Load all `predictions/YYYY-MM-DD.json` records sorted chronologically by `trade_date`."""
     if not predictions_dir.is_dir():
         return []
     records: list[dict[str, Any]] = []
     for path in sorted(predictions_dir.glob("*.json")):
         records.append(json.loads(path.read_text(encoding="utf-8")))
-    records.sort(key=lambda r: r["as_of_date"])
+    records.sort(key=lambda r: r["trade_date"])
     return records
 
 
 def save_prediction_record(record: dict[str, Any], predictions_dir: Path) -> Path:
     """Persist a daily prediction record to `predictions/YYYY-MM-DD.json`."""
     predictions_dir.mkdir(parents=True, exist_ok=True)
-    out_path = predictions_dir / f"{record['as_of_date']}.json"
+    out_path = predictions_dir / f"{record['trade_date']}.json"
     out_path.write_text(
         json.dumps(record, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
         encoding="utf-8",
@@ -68,15 +70,13 @@ def save_prediction_record(record: dict[str, Any], predictions_dir: Path) -> Pat
     return out_path
 
 
-def _assign_day_number(as_of_date: str, existing_records: Sequence[dict[str, Any]]) -> int:
-    """Preserve day_number when re-running an existing date, else assign next sequential day."""
-    dates = sorted({r["as_of_date"] for r in existing_records} | {as_of_date})
-    return dates.index(as_of_date) + 1
+def _assign_day_number(trade_date: str, existing_records: Sequence[dict[str, Any]]) -> int:
+    dates = sorted({r["trade_date"] for r in existing_records} | {trade_date})
+    return dates.index(trade_date) + 1
 
 
 def _renumber_records(records: list[dict[str, Any]]) -> None:
-    """Ensure sequential 1-based `day_number` in chronological `as_of_date` order."""
-    records.sort(key=lambda r: r["as_of_date"])
+    records.sort(key=lambda r: r["trade_date"])
     for idx, rec in enumerate(records, start=1):
         rec["day_number"] = idx
 
@@ -86,97 +86,100 @@ def settle_pending_predictions(
     *,
     spy_close_by_date: dict[str, float],
     settled_at_utc: str | None = None,
-) -> list[dict[str, Any]]:
-    """Settle any PENDING prediction records whose `target_date` has an available close."""
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Settle any PENDING records whose `trade_date` has an official close; return `(all, newly_settled)`."""
     records = load_all_predictions(predictions_dir)
     if not records:
-        return []
+        return [], []
 
     ts = settled_at_utc or utc_now_iso()
     updated_records: list[dict[str, Any]] = []
+    newly_settled: list[dict[str, Any]] = []
     for rec in records:
         status = (rec.get("settlement") or {}).get("status", "PENDING")
-        target = rec["target_date"]
-        if status == "PENDING" and target in spy_close_by_date:
-            settled = settle_prediction_record(rec, spy_close_by_date[target], ts)
+        td = rec["trade_date"]
+        if status == "PENDING" and td in spy_close_by_date:
+            settled = settle_prediction_record(rec, spy_close_by_date[td], ts)
             save_prediction_record(settled, predictions_dir)
             updated_records.append(settled)
+            newly_settled.append(settled)
         else:
             updated_records.append(rec)
-    return updated_records
+    return updated_records, newly_settled
 
 
-def format_winner_names(names: Sequence[str]) -> str:
-    """Format winner list cleanly for X post template: 'A', 'A & B', or 'A, B & C'."""
-    if not names:
-        return "No winners"
-    if len(names) == 1:
-        return f"{names[0]} +1"
-    if len(names) == 2:
-        return f"{names[0]} & {names[1]} +1"
-    return f"{', '.join(names[:-1])} & {names[-1]} +1"
+def render_morning_x_post(
+    record: dict[str, Any],
+    slots: Sequence[dict[str, Any]],
+) -> str:
+    """Render ready-to-paste morning (~9:10 AM ET) X draft (`drafts/YYYY-MM-DD-morning.txt`)."""
+    day_num = record["day_number"]
+    trade_date = record["trade_date"]
+    pm_pct = float(record.get("premarket_pct") or 0.0)
+    vol_20d = float(record.get("realized_vol_20d_pct") or 0.0)
+    preds = record.get("predictions") or {}
+
+    lines = [
+        f"NextClose · Day {day_num} ({trade_date}, 9:10 ET)",
+        f"Pre-mkt SPY: {pm_pct:+.2f}% (20d vol {vol_20d:.2f}%)",
+    ]
+    for s_cfg in slots:
+        sid = s_cfg["slot"]
+        p = preds.get(sid)
+        if not p:
+            continue
+        p_up_pct = round(float(p["implied_p_up"]) * 100)
+        lines.append(
+            f"{s_cfg['display_name']}: {p['mu_pct']:+.2f}% ± {p['sigma_pct']:.2f}% (p↑ {p_up_pct}%)"
+        )
+    lines.append("nextclose.ljding.com · experiment, not financial advice")
+    return "\n".join(lines) + "\n"
 
 
-def render_x_post(
-    current_record: dict[str, Any],
-    all_records: Sequence[dict[str, Any]],
+def render_evening_x_post(
+    record: dict[str, Any],
     scored: dict[str, Any],
     slots: Sequence[dict[str, Any]],
 ) -> str:
-    """Render Brand Coach's Season 1 daily X post template."""
-    day_num = current_record["day_number"]
-    preds = current_record.get("predictions") or {}
+    """Render ready-to-paste evening (~4:15 PM ET) X draft (`drafts/YYYY-MM-DD-evening.txt`)."""
+    day_num = record["day_number"]
+    trade_date = record["trade_date"]
+    pm_pct = float(record.get("premarket_pct") or 0.0)
+    st = record.get("settlement") or {}
+    actual_pct = float(st.get("actual_pct_change") or 0.0)
+    res_map = st.get("results") or {}
 
-    # Line 2: Model calls in canonical slot order
-    call_parts: list[str] = []
-    for slot_cfg in slots:
-        sid = slot_cfg["slot"]
-        display = slot_cfg["display_name"]
-        pred = preds.get(sid)
-        if not pred:
-            continue
-        arrow = "⬆️" if pred["direction"] == "UP" else "⬇️"
-        call_parts.append(f"{display}: {arrow} {pred['confidence']}%")
-    calls_line = " · ".join(call_parts)
+    # Find best model of the day (lowest CRPS)
+    day_rank = []
+    for s_cfg in slots:
+        sid = s_cfg["slot"]
+        ev = res_map.get(sid)
+        if ev and ev.get("crps") is not None:
+            day_rank.append((float(ev["crps"]), s_cfg["display_name"], bool(ev.get("in_1sigma"))))
+    day_rank.sort(key=lambda item: (item[0], item[1]))
 
-    # Line 3: Most recent settled or VOID prior trading day
-    prior_settled = [
-        r
-        for r in sorted(all_records, key=lambda x: x["as_of_date"])
-        if r["as_of_date"] < current_record["as_of_date"]
-        and (r.get("settlement") or {}).get("status") in ("SETTLED", "VOID")
-    ]
-    if not prior_settled:
-        yesterday_line = "Yesterday: Season opener — awaiting first close"
+    if day_rank:
+        best_crps, best_name, in_band = day_rank[0]
+        band_note = "in 1σ" if in_band else "out of 1σ"
+        best_line = f"Best today: {best_name} (CRPS {best_crps:.3f}, {band_note})"
     else:
-        prev = prior_settled[-1]
-        st = prev["settlement"]
-        pct = float(st.get("actual_pct_change") or 0.0)
-        if st["status"] == "VOID":
-            yesterday_line = "Yesterday: SPY +0.0% → VOID (flat close)"
-        else:
-            winners = [
-                slot_cfg["display_name"]
-                for slot_cfg in slots
-                if (st.get("results") or {}).get(slot_cfg["slot"], {}).get("correct") is True
-            ]
-            yesterday_line = f"Yesterday: SPY {pct:+.1f}% → {format_winner_names(winners)}"
+        best_line = "Best today: —"
 
-    # Line 4: Ranked scoreboard + Always up baseline
-    model_parts = [f"{m['display_name']} {m['wins']}" for m in scored["models"]]
-    always_up = next(
-        (b for b in scored["baselines"] if b["id"] == "always_up"),
-        {"wins": 0},
-    )
-    model_parts.append(f'"Always up" {always_up["wins"]}')
-    scoreboard_line = "Scoreboard: " + " · ".join(model_parts)
+    # Season CRPS standings + Pre-market flat baseline
+    standings_parts: list[str] = []
+    for m in scored["models"]:
+        val = f"{m['mean_crps']:.3f}" if m["mean_crps"] is not None else "—"
+        standings_parts.append(f"{m['display_name']} {val}")
+    pm_base = next((b for b in scored["baselines"] if b["id"] == "premarket_flat"), None)
+    if pm_base and pm_base.get("mean_crps") is not None:
+        standings_parts.append(f"Flat {pm_base['mean_crps']:.3f}")
 
     lines = [
-        f"🏟 AI Market Arena, Day {day_num}",
-        calls_line,
-        yesterday_line,
-        scoreboard_line,
-        "(experiment, not financial advice)",
+        f"NextClose · Day {day_num} Close ({trade_date})",
+        f"SPY Close-to-Close: {actual_pct:+.2f}% (Pre-mkt {pm_pct:+.2f}%)",
+        best_line,
+        "CRPS: " + " · ".join(standings_parts),
+        "nextclose.ljding.com · experiment, not financial advice",
     ]
     return "\n".join(lines) + "\n"
 
@@ -187,11 +190,11 @@ def build_scoreboard_payload(
     *,
     generated_at_utc: str | None = None,
 ) -> dict[str, Any]:
-    """Assemble the complete `site/data/scoreboard.json` payload."""
+    """Assemble the complete `site/data/scoreboard.json` payload for NextClose."""
     slots = config["slots"]
     slot_lookup = {s["slot"]: s for s in slots}
     scored = score_arena(records, slots)
-    ordered = sorted(records, key=lambda r: r["as_of_date"])
+    ordered = sorted(records, key=lambda r: r["trade_date"])
 
     modes = {r.get("mode", "mock") for r in ordered}
     if not modes:
@@ -207,38 +210,45 @@ def build_scoreboard_payload(
         st = last.get("settlement") or {"status": "PENDING"}
         res_map = st.get("results") or {}
         latest_preds: list[dict[str, Any]] = []
-        for slot_cfg in slots:
-            sid = slot_cfg["slot"]
+        for s_cfg in slots:
+            sid = s_cfg["slot"]
             p = (last.get("predictions") or {}).get(sid)
             if not p:
                 continue
-            r = res_map.get(sid) or {}
+            ev = res_map.get(sid) or {}
             latest_preds.append(
                 {
                     "slot": sid,
-                    "display_name": slot_cfg["display_name"],
-                    "model_id": p.get("model_id", slot_cfg["model_id"]),
+                    "display_name": s_cfg["display_name"],
+                    "model_id": p.get("model_id", s_cfg["model_id"]),
                     "color": slot_lookup[sid].get("color", "#64748B"),
-                    "direction": p["direction"],
-                    "confidence": p["confidence"],
-                    "p_up": p["p_up"],
+                    "mu_pct": p["mu_pct"],
+                    "sigma_pct": p["sigma_pct"],
+                    "implied_p_up": p["implied_p_up"],
+                    "implied_direction": p["implied_direction"],
                     "reason": p["reason"],
-                    "outcome": r.get("outcome", "PENDING"),
-                    "correct": r.get("correct"),
-                    "brier": r.get("brier"),
+                    "crps": ev.get("crps"),
+                    "abs_error_pct": ev.get("abs_error_pct"),
+                    "in_1sigma": ev.get("in_1sigma"),
+                    "directional_outcome": ev.get("directional_outcome", "PENDING"),
                 }
             )
         latest_block = {
             "day_number": last.get("day_number"),
-            "as_of_date": last["as_of_date"],
-            "target_date": last["target_date"],
+            "trade_date": last["trade_date"],
+            "prior_close_date": last.get("prior_close_date"),
+            "cutoff_et": last.get("cutoff_et"),
+            "cutoff_utc": last.get("cutoff_utc"),
             "created_at_utc": last.get("created_at_utc"),
             "mode": last.get("mode"),
             "prompt_version": last.get("prompt_version"),
             "packet_path": last.get("packet_path"),
             "packet_sha256": last.get("packet_sha256"),
-            "as_of_spy_close": last.get("as_of_spy_close"),
-            "as_of_spy_pct_change": last.get("as_of_spy_pct_change"),
+            "prior_spy_close": last.get("prior_spy_close"),
+            "prior_spy_pct_change": last.get("prior_spy_pct_change"),
+            "premarket_pct": last.get("premarket_pct"),
+            "premarket_source": last.get("premarket_source"),
+            "realized_vol_20d_pct": last.get("realized_vol_20d_pct"),
             "status": st.get("status", "PENDING"),
             "actual_close": st.get("actual_close"),
             "actual_pct_change": st.get("actual_pct_change"),
@@ -249,40 +259,46 @@ def build_scoreboard_payload(
     return {
         "schema_version": SCHEMA_VERSION,
         "generated_at_utc": generated_at_utc or utc_now_iso(),
+        "brand_name": config.get("brand_name", "NextClose"),
+        "site_url": config.get("site_url", "https://nextclose.ljding.com"),
         "mode": overall_mode,
         "season": config.get("season", 1),
         "season_name": config.get("season_name", "Season 1"),
         "benchmark_ticker": config.get("benchmark_ticker", "SPY"),
+        "target_metric": config.get("target_metric", "close_to_close_pct"),
         "settlement_basis": config.get("settlement_basis", "adjusted_close"),
-        "decision_cutoff_et": config.get("decision_cutoff_et", "16:00"),
+        "morning_cutoff_et": config.get("morning_cutoff_et", DEFAULT_CUTOFF_ET),
+        "evening_settle_et": config.get("evening_settle_et", "16:15"),
         "prompt_version": config.get("prompt_version", PROMPT_VERSION),
         "disclaimer": DISCLAIMER,
         "summary": scored["summary"],
         "latest": latest_block,
         "models": scored["models"],
         "baselines": scored["baselines"],
-        "cumulative_series": scored["cumulative_series"],
+        "cumulative_crps_series": scored["cumulative_crps_series"],
         "history": scored["history"],
         "methodology": {
-            "blind_packet": (
-                "All four models receive the exact same canonical JSON market packet "
-                "frozen after the 4:00 PM ET close, verified by SHA-256 checksum, "
-                "with temperature=0 and no web search."
+            "premarket_loop": (
+                "Frozen daily pre-market packet locked at 9:10 AM ET (after 8:30 AM ET macro "
+                "releases, before the 9:30 AM ET open) with SHA-256 verification and strict "
+                "RSS look-ahead filtering (published_utc <= cutoff_utc). Settled after 4:00 PM ET "
+                "on SPY adjusted Close-to-Close % change."
             ),
-            "settlement": (
-                "Settled on SPY split/dividend-adjusted closing price: close_t > close_{t-1} "
-                "is UP, close_t < close_{t-1} is DOWN, exact 0.00% change is VOID and "
-                "excluded from all denominators and streaks."
+            "continuous_output": (
+                "Each model outputs a Gaussian forecast N(mu_pct, sigma_pct^2) where mu_pct is "
+                "the expected SPY Close-to-Close % change and sigma_pct is a symmetric +/-1-sigma "
+                "(~68.3%) interval half-width. Directional p(UP) = Phi(mu / sigma) is derived."
             ),
-            "brier": (
-                "Confidence c in [50, 100] maps to p_up = c/100 if UP else (100 - c)/100. "
-                "Brier Score = mean((p_up - y)^2) where lower is better (0.25 = coin flip). "
-                "Brier Skill Score (BSS) = 1 - BS / (p_bar * (1 - p_bar)) vs. empirical up-day base rate."
+            "crps_scoring": (
+                "Primary score is closed-form Gaussian CRPS in % points (lower is better). "
+                "CRPS Skill Score (CRPSS) = 1 - CRPS_model / CRPS_premarket_flat measures skill "
+                "over the pre-market random-walk baseline. Secondary metrics: MAE, +/-1-sigma "
+                "coverage (target 68.3%), mean sigma, and derived directional hit rate."
             ),
             "baselines": {
-                "always_up": "Predicts UP every day with p_up = 1.0.",
-                "same_as_today": "Momentum baseline predicting tomorrow matches today's SPY direction.",
-                "coin_flip": "Analytical 50/50 benchmark with p_up = 0.50 (exact Brier = 0.25).",
+                "premarket_flat": "Primary baseline: mu = pre-market SPY % move, sigma = 20d realized vol (floor 0.20%).",
+                "always_up": "Historical drift baseline: mu = +0.04% daily, sigma = 20d realized vol.",
+                "same_as_yesterday": "Momentum baseline: mu = yesterday's SPY % change, sigma = 20d realized vol.",
             },
         },
     }
@@ -300,42 +316,42 @@ def write_scoreboard(scoreboard: dict[str, Any], scoreboard_path: Path) -> Path:
 
 def run_day(
     *,
-    as_of: date,
+    trade_date: date,
     mock: bool,
     root_dir: Path,
     config_path: Path | None = None,
     adapter: ModelAdapter | None = None,
     reuse_existing_packet: bool = False,
 ) -> dict[str, Any]:
-    """Execute one full Arena day: packet -> 4 models -> settle prior -> scoreboard -> draft."""
+    """Execute morning pre-market NextClose cycle (plus settle any prior pending days)."""
     cfg_path = config_path or (root_dir / "config" / "models.json")
     config = load_models_config(cfg_path)
     slots = [
         SlotConfig.from_dict(s, default_temperature=float(config.get("temperature", 0)))
         for s in config["slots"]
     ]
+    cutoff_et = str(config.get("morning_cutoff_et", DEFAULT_CUTOFF_ET))
 
     packets_dir = root_dir / "data" / "packets"
     predictions_dir = root_dir / "predictions"
     drafts_dir = root_dir / "drafts"
     scoreboard_path = root_dir / "site" / "data" / "scoreboard.json"
 
-    trading_day = latest_trading_day_on_or_before(as_of)
-    existing_packet_path = packets_dir / f"{trading_day.isoformat()}.json"
+    session_date = latest_trading_day_on_or_before(trade_date)
+    existing_packet_path = packets_dir / f"{session_date.isoformat()}.json"
 
     if reuse_existing_packet and existing_packet_path.is_file():
         packet = load_packet(existing_packet_path)
         packet_path = existing_packet_path
     else:
-        packet = build_daily_packet(trading_day, mock=mock, base_dir=root_dir)
+        packet = build_daily_packet(
+            session_date, mock=mock, cutoff_et=cutoff_et, base_dir=root_dir
+        )
         packet_path = save_packet(packet, packets_dir)
 
     payload = packet["payload"]
-    actual_as_of_date = payload["as_of_date"]
-    target_date = payload["next_trading_day"]
+    actual_trade_date = payload["trade_date"]
     packet_sha256 = packet["packet_sha256"]
-
-    # Build the exact same message list once and share across all 4 models.
     messages = build_messages(packet)
 
     active_adapter: ModelAdapter
@@ -359,48 +375,58 @@ def run_day(
             "model_id": resp.model_id,
             "display_name": resp.display_name,
             "raw_model": resp.raw_model,
-            "direction": resp.prediction.direction,
-            "confidence": resp.prediction.confidence,
-            "p_up": resp.prediction.p_up,
+            "mu_pct": resp.prediction.mu_pct,
+            "sigma_pct": resp.prediction.sigma_pct,
+            "implied_p_up": resp.prediction.implied_p_up,
+            "implied_direction": resp.prediction.implied_direction,
             "reason": resp.prediction.reason,
             "latency_ms": resp.latency_ms,
             "usage": resp.usage,
         }
 
     existing_records = load_all_predictions(predictions_dir)
-    day_number = _assign_day_number(actual_as_of_date, existing_records)
-    spy_latest = payload["spy_latest"]
+    day_number = _assign_day_number(actual_trade_date, existing_records)
+    prior_bar = payload["spy_prior_close"]
+    pm_info = payload["spy_premarket"]
 
     record: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
+        "brand_name": config.get("brand_name", "NextClose"),
         "season": config.get("season", 1),
         "season_name": config.get("season_name", "Season 1"),
         "day_number": day_number,
-        "as_of_date": actual_as_of_date,
-        "target_date": target_date,
+        "trade_date": actual_trade_date,
+        "prior_close_date": payload["prior_close_date"],
+        "cutoff_et": payload["cutoff_et"],
+        "cutoff_utc": payload["cutoff_utc"],
         "created_at_utc": now_utc,
         "mode": "mock" if mock else "live",
         "prompt_version": config.get("prompt_version", PROMPT_VERSION),
         "packet_path": str(packet_path.relative_to(root_dir)),
         "packet_sha256": packet_sha256,
-        "as_of_spy_close": float(spy_latest["close"]),
-        "as_of_spy_pct_change": spy_latest.get("pct_change"),
+        "prior_spy_close": float(prior_bar["close"]),
+        "prior_spy_pct_change": prior_bar.get("pct_change"),
+        "premarket_pct": float(pm_info["premarket_pct"]),
+        "premarket_source": pm_info["premarket_source"],
+        "premarket_snapshot_utc": pm_info["snapshot_utc"],
+        "realized_vol_20d_pct": float(payload["realized_vol_20d_pct"]),
         "predictions": predictions_map,
         "settlement": {
             "status": "PENDING",
-            "prev_close": float(spy_latest["close"]),
+            "prev_close": float(prior_bar["close"]),
             "actual_close": None,
             "actual_pct_change": None,
             "actual_direction": None,
             "settled_at_utc": None,
             "results": {},
+            "baseline_results": {},
         },
     }
     prediction_path = save_prediction_record(record, predictions_dir)
 
-    # Settle any prior pending predictions whose target_date is in the packet's SPY history.
+    # Settle any prior pending predictions whose trade_date is already in spy_history
     spy_close_map = {bar["date"]: float(bar["close"]) for bar in payload["spy_history"]}
-    all_records = settle_pending_predictions(
+    all_records, newly_settled = settle_pending_predictions(
         predictions_dir,
         spy_close_by_date=spy_close_map,
         settled_at_utc=now_utc,
@@ -409,33 +435,38 @@ def run_day(
     for rec in all_records:
         save_prediction_record(rec, predictions_dir)
 
-    # Reload current record after any renumbering/settlement.
-    current_record = next(r for r in all_records if r["as_of_date"] == actual_as_of_date)
-
+    current_record = next(r for r in all_records if r["trade_date"] == actual_trade_date)
     scoreboard = build_scoreboard_payload(all_records, config, generated_at_utc=now_utc)
     write_scoreboard(scoreboard, scoreboard_path)
 
-    # Generate Brand Coach X draft post.
+    # Write morning X draft + morning error-bar SVG chart for today
     drafts_dir.mkdir(parents=True, exist_ok=True)
-    draft_path = drafts_dir / f"{actual_as_of_date}-post.txt"
-    draft_text = render_x_post(
-        current_record=current_record,
-        all_records=all_records,
-        scored=scoreboard,
-        slots=config["slots"],
-    )
-    draft_path.write_text(draft_text, encoding="utf-8")
+    morning_draft_path = drafts_dir / f"{actual_trade_date}-morning.txt"
+    morning_draft_text = render_morning_x_post(current_record, config["slots"])
+    morning_draft_path.write_text(morning_draft_text, encoding="utf-8")
+    chart_path = write_daily_error_bar_chart(current_record, config["slots"], drafts_dir)
+
+    # Also write evening X drafts + settled error-bar charts for any newly settled prior days
+    evening_paths: list[Path] = []
+    for srec in newly_settled:
+        refreshed = next(r for r in all_records if r["trade_date"] == srec["trade_date"])
+        ev_text = render_evening_x_post(refreshed, scoreboard, config["slots"])
+        ev_path = drafts_dir / f"{refreshed['trade_date']}-evening.txt"
+        ev_path.write_text(ev_text, encoding="utf-8")
+        write_daily_error_bar_chart(refreshed, config["slots"], drafts_dir)
+        evening_paths.append(ev_path)
 
     return {
-        "as_of_date": actual_as_of_date,
-        "target_date": target_date,
+        "trade_date": actual_trade_date,
         "day_number": current_record["day_number"],
         "packet_path": packet_path,
         "packet_sha256": packet_sha256,
         "prediction_path": prediction_path,
         "scoreboard_path": scoreboard_path,
-        "draft_path": draft_path,
-        "draft_text": draft_text,
+        "morning_draft_path": morning_draft_path,
+        "morning_draft_text": morning_draft_text,
+        "evening_draft_paths": evening_paths,
+        "chart_path": chart_path,
         "scoreboard": scoreboard,
     }
 
@@ -449,16 +480,15 @@ def _parse_date_arg(raw: str | None) -> date:
 def build_cli_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python3 -m arena.pipeline",
-        description="AI Market Arena (Season 1) daily blind SPY prediction pipeline.",
+        description="NextClose (Season 1) pre-market SPY probabilistic benchmark pipeline.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    # `run`
-    run_p = sub.add_parser("run", help="Run daily data packet, predictions, settlement, and drafts.")
+    run_p = sub.add_parser("run", help="Run morning pre-market packet, predictions, and drafts.")
     mode_grp = run_p.add_mutually_exclusive_group(required=True)
     mode_grp.add_argument("--mock", action="store_true", help="Run offline deterministic mock pipeline.")
     mode_grp.add_argument("--live", action="store_true", help="Run live pipeline via OpenRouter.")
-    run_p.add_argument("--date", dest="as_of_date", help="Trading date YYYY-MM-DD (default: latest trading day).")
+    run_p.add_argument("--date", dest="trade_date", help="Trading date YYYY-MM-DD (default: latest trading day).")
     run_p.add_argument(
         "--seed-days",
         type=int,
@@ -468,14 +498,12 @@ def build_cli_parser() -> argparse.ArgumentParser:
     run_p.add_argument("--root", type=Path, default=None, help="Override repository root directory.")
     run_p.add_argument("--config", type=Path, default=None, help="Override path to config/models.json.")
 
-    # `settle`
-    settle_p = sub.add_parser("settle", help="Settle pending predictions and rebuild scoreboard.")
+    settle_p = sub.add_parser("settle", help="Evening scoring step: settle predictions, rebuild scoreboard, emit evening draft + chart.")
     settle_p.add_argument("--mock", action="store_true", help="Use deterministic mock SPY closes.")
-    settle_p.add_argument("--date", dest="as_of_date", help="Settle through trading date YYYY-MM-DD.")
+    settle_p.add_argument("--date", dest="trade_date", help="Settle through trading date YYYY-MM-DD.")
     settle_p.add_argument("--root", type=Path, default=None, help="Override repository root directory.")
     settle_p.add_argument("--config", type=Path, default=None, help="Override path to config/models.json.")
 
-    # `build-scoreboard`
     sb_p = sub.add_parser("build-scoreboard", help="Rebuild site/data/scoreboard.json from predictions/.")
     sb_p.add_argument("--root", type=Path, default=None, help="Override repository root directory.")
     sb_p.add_argument("--config", type=Path, default=None, help="Override path to config/models.json.")
@@ -490,7 +518,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     config_path = args.config or (root_dir / "config" / "models.json")
 
     if args.command == "run":
-        end_date = _parse_date_arg(args.as_of_date)
+        end_date = _parse_date_arg(args.trade_date)
         seed_days = max(1, int(args.seed_days))
         if args.live and seed_days > 1:
             parser.error("--seed-days > 1 is only supported with --mock")
@@ -499,40 +527,53 @@ def main(argv: Sequence[str] | None = None) -> int:
         last_result: dict[str, Any] | None = None
         for d in dates:
             last_result = run_day(
-                as_of=d,
+                trade_date=d,
                 mock=bool(args.mock),
                 root_dir=root_dir,
                 config_path=config_path,
             )
             print(
-                f"[Day {last_result['day_number']}] as_of={last_result['as_of_date']} "
-                f"target={last_result['target_date']} sha256={last_result['packet_sha256'][:12]}..."
+                f"[Day {last_result['day_number']}] trade_date={last_result['trade_date']} "
+                f"sha256={last_result['packet_sha256'][:12]}..."
             )
         if last_result is not None:
             print(f"Scoreboard updated: {last_result['scoreboard_path']}")
-            print(f"Draft written:      {last_result['draft_path']}")
-            print("\n--- Draft X Post ---")
-            print(last_result["draft_text"].rstrip())
+            print(f"Morning draft:      {last_result['morning_draft_path']}")
+            print(f"Chart SVG:          {last_result['chart_path']}")
+            print("\n--- Morning X Draft ---")
+            print(last_result["morning_draft_text"].rstrip())
         return 0
 
     if args.command == "settle":
-        as_of = _parse_date_arg(args.as_of_date)
+        as_of = _parse_date_arg(args.trade_date)
         predictions_dir = root_dir / "predictions"
+        drafts_dir = root_dir / "drafts"
         records = load_all_predictions(predictions_dir)
         if not records:
             print("No prediction records found to settle.")
             return 0
-        earliest = date.fromisoformat(records[0]["as_of_date"])
+        earliest = date.fromisoformat(records[0]["trade_date"])
         if args.mock:
             close_map = mock_spy_close_map(earliest, as_of)
         else:
             bars, _ = fetch_spy_history(as_of, lookback_days=60)
             close_map = {b["date"]: float(b["close"]) for b in bars}
-        settled = settle_pending_predictions(predictions_dir, spy_close_by_date=close_map)
+        all_records, newly_settled = settle_pending_predictions(
+            predictions_dir, spy_close_by_date=close_map
+        )
         config = load_models_config(config_path)
-        sb = build_scoreboard_payload(settled, config)
+        sb = build_scoreboard_payload(all_records, config)
         out = write_scoreboard(sb, root_dir / "site" / "data" / "scoreboard.json")
-        print(f"Settled check complete. Scoreboard written to {out}")
+        drafts_dir.mkdir(parents=True, exist_ok=True)
+        for srec in newly_settled:
+            ev_text = render_evening_x_post(srec, sb, config["slots"])
+            ev_path = drafts_dir / f"{srec['trade_date']}-evening.txt"
+            ev_path.write_text(ev_text, encoding="utf-8")
+            chart_path = write_daily_error_bar_chart(srec, config["slots"], drafts_dir)
+            print(f"Settled {srec['trade_date']}: {ev_path} & {chart_path}")
+            print("\n--- Evening X Draft ---")
+            print(ev_text.rstrip())
+        print(f"Scoreboard written to {out}")
         return 0
 
     if args.command == "build-scoreboard":
