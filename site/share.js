@@ -47,8 +47,9 @@
     return !unsafe.test(text) && !link.test(text);
   }
 
-  function validCall(p, settled) {
-    return p && Number.isFinite(p.mu_pct) && Math.abs(p.mu_pct) <= 25 &&
+  function validCall(p, settled, mode) {
+    return p && !p.mock && !p.is_mock && (p.mode == null || p.mode === mode) &&
+      Number.isFinite(p.mu_pct) && Math.abs(p.mu_pct) <= 25 &&
       Number.isFinite(p.sigma_pct) && p.sigma_pct >= 0.05 && p.sigma_pct <= 15 &&
       (!settled || (Number.isFinite(p.crps) && p.crps >= 0));
   }
@@ -61,7 +62,8 @@
   }
 
   function range(p) {
-    return "range " + percent(p.mu_pct - p.sigma_pct, 1) + " to " + percent(p.mu_pct + p.sigma_pct, 1);
+    const bound = n => percent(Number(n.toFixed(1)), 1);
+    return "range " + bound(p.mu_pct - p.sigma_pct) + " to " + bound(p.mu_pct + p.sigma_pct);
   }
 
   // Use a short attributed paraphrase of a factor actually mentioned in the
@@ -86,7 +88,7 @@
   function rationale(call, budget, mode) {
     const reason = call.reason.trim();
     const quote = call.name + ': “' + reason + '”';
-    const quotable = !jargon.test(reason) && !/\b(?:proxy|vol|risk-off|risk-on)\b|±/i.test(reason) &&
+    const quotable = !jargon.test(reason.normalize("NFKC")) && !/\b(?:proxy|vol|VIX|CPI|ETFs?|risk-off|risk-on)\b|±/i.test(reason) &&
       (mode === "live" || !/pre-?market/i.test(reason));
     if (quotable && weight(quote) <= budget) return quote;
 
@@ -122,8 +124,9 @@
     const settled = status === "SETTLED";
     const source = sourceFor(record);
     if (!source || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
-        new Date(date).toISOString().slice(0, 10) !== date || !validCall(flat, settled)) return null;
-    if (record.is_mock || record.mock || (mode === "live" && (record.is_replay || record.is_preview))) return null;
+        new Date(date).toISOString().slice(0, 10) !== date || !validCall(flat, settled, mode)) return null;
+    if (record.is_mock || record.mock || record.mixed || record.is_mixed ||
+        (record.is_replay && mode !== "replay") || (record.is_preview && mode !== "preview")) return null;
     if (mode === "preview" ? !["UNSCORED", "PENDING"].includes(status) : !settled && status !== "PENDING") return null;
     const actual = record.actual_pct_change;
     if (settled ? !Number.isFinite(actual) || actual <= -100 : actual != null || record.actual_close != null) return null;
@@ -133,9 +136,9 @@
     const calls = [];
     for (const [id, p] of Object.entries(predictions)) {
       if (id === "baseline" || id === "premarket_flat") continue;
-      if (!names.has(id) || !validCall(p, settled) || !safeReason(p.reason) ||
-          [p.model_id, p.raw_model, p.mode].some((v) => v != null &&
-            (typeof v !== "string" || /^(mock|mixed)(:|\/|$)/i.test(v)))) return null;
+      if (!names.has(id) || !validCall(p, settled, mode) || !safeReason(p.reason) ||
+          [p.model_id, p.raw_model].some((v) => v != null &&
+            (typeof v !== "string" || /^(mock|mixed)\b/i.test(v.trim())))) return null;
       calls.push({ ...p, name: names.get(id) });
     }
     if (calls.length < 2) return null;
@@ -163,7 +166,7 @@
       const worst = calls.filter((p) => p.crps === high);
       const beat = calls.filter((p) => p.crps < flat.crps).length;
       const lead = best.find((p) => nearest.includes(p)) || best[0];
-      const closest = nearest.includes(lead);
+      const closest = best.every((p) => nearest.includes(p));
       const lines = [title, "SPY closed " + percent(actual), tally, ""];
       if (low === high) {
         lines.push("All " + calls.length + " AIs tied overall.", "Closest price: " + describe(nearest));
