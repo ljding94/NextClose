@@ -198,6 +198,21 @@ class TestDataPacket(unittest.TestCase):
             self.assertEqual(source, "yfinance")
             self.assertEqual(bars, fake_bars)
 
+        # Freshness merge: when Massive EOD lags by 1 day, newer Yahoo close bar is merged cleanly
+        stale_sess = _FakeSession(
+            [_FakeResponse(200, {"results": [{"t": 1767589200000, "c": 590.0}]})]
+        )
+        stale_client = MassiveClient(api_key="k", session=stale_sess)  # type: ignore[arg-type]
+        yf_fresher = [
+            {"date": "2026-01-05", "close": 590.0, "pct_change": None},
+            {"date": "2026-01-06", "close": 595.9, "pct_change": 1.0},
+        ]
+        with patch("arena.data_packet._fetch_spy_via_yfinance", return_value=yf_fresher):
+            bars, source = fetch_spy_history(date(2026, 1, 6), massive_client=stale_client)
+            self.assertEqual(source, "massive+yfinance")
+            self.assertEqual(bars[-1]["date"], "2026-01-06")
+            self.assertEqual(bars[-1]["close"], 595.9)
+
     def test_load_secret_key_from_dotenv_fallback(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             env_file = Path(tmp) / ".env"

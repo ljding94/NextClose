@@ -338,17 +338,33 @@ def fetch_spy_history(
         if api_key:
             client = MassiveClient(api_key=api_key)
 
+    massive_bars: list[dict[str, Any]] = []
     if client is not None:
         try:
             raw_bars = client.fetch_daily_adjusted_bars("SPY", start, as_of)
-            filtered = [b for b in raw_bars if b["date"] <= as_of.isoformat()]
-            if filtered:
-                return _compute_daily_pct_changes(filtered, lookback_days=lookback_days), "massive"
+            massive_bars = [b for b in raw_bars if b["date"] <= as_of.isoformat()]
+            if massive_bars and massive_bars[-1]["date"] >= as_of.isoformat():
+                return _compute_daily_pct_changes(massive_bars, lookback_days=lookback_days), "massive"
         except Exception:
-            pass
+            massive_bars = []
 
-    bars = _fetch_spy_via_yfinance(as_of, lookback_days=lookback_days)
-    return bars, "yfinance"
+    try:
+        yf_bars = _fetch_spy_via_yfinance(as_of, lookback_days=lookback_days)
+    except Exception:
+        if massive_bars:
+            return _compute_daily_pct_changes(massive_bars, lookback_days=lookback_days), "massive"
+        raise
+
+    if massive_bars:
+        if yf_bars and yf_bars[-1]["date"] > massive_bars[-1]["date"]:
+            # Merge Massive historical bars with fresher Yahoo close bar(s) not yet posted on Massive EOD.
+            last_massive = massive_bars[-1]["date"]
+            newer = [b for b in yf_bars if b["date"] > last_massive]
+            merged = list(massive_bars) + [{"date": b["date"], "close": b["close"]} for b in newer]
+            return _compute_daily_pct_changes(merged, lookback_days=lookback_days), "massive+yfinance"
+        return _compute_daily_pct_changes(massive_bars, lookback_days=lookback_days), "massive"
+
+    return yf_bars, "yfinance"
 
 
 def _extract_latest_intraday_before_cutoff(
@@ -1021,6 +1037,12 @@ def build_daily_packet(
             "headlines_filtered_out": 0,
         }
     else:
+        # Clamp live cutoff_utc to <= now_utc so early/evening runs never record a future freeze time.
+        now_utc = datetime.now(timezone.utc).replace(microsecond=0)
+        if now_utc < cutoff_utc:
+            cutoff_utc = now_utc
+            cutoff_et_label = cutoff_utc.astimezone(ET_TZ).strftime("%Y-%m-%d %H:%M ET")
+
         spy_history, spy_src = fetch_spy_history(
             prior_day,
             lookback_days=lookback_days,

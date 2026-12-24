@@ -83,7 +83,7 @@ SYSTEM_PROMPT = (
     "Output ONLY a single raw JSON object with NO markdown fences, NO extra keys, "
     "and NO surrounding text:\n"
     '{"mu_pct": <float>, "sigma_pct": <float>, '
-    '"reason": "<one concise sentence <= 200 chars referencing the packet data>"}'
+    '"reason": "<one concise plain-English sentence, strictly <= 170 characters, referencing the packet data>"}'
 )
 
 
