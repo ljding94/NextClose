@@ -317,17 +317,21 @@ function scoreDay(record, methods) {
   return { record, values, closest, scores, best, complete: scores.every(Number.isFinite) };
 }
 
-function renderStandings(results, methods) {
+function summarize(results, methods) {
   const settled = results.filter((d) => d.complete);
   const n = settled.length;
+  const wins = methods.map((_, i) => settled.filter((d) => d.closest[i]).length);
+  const means = methods.map((_, i) => settled.reduce((sum, d) => sum + d.scores[i], 0) / (n || 1));
+  const best = Math.min(...means);
+  const most = Math.max(...wins);
+  return { n, wins, means, best, most };
+}
+
+function renderStandings({ n, wins, means, best, most }) {
   if (!n) {
     $("standings").replaceChildren();
     return;
   }
-  const wins = methods.map((_, i) => settled.filter((d) => d.closest[i]).length);
-  const means = methods.map((_, i) => settled.reduce((sum, d) => sum + d.scores[i], 0) / n);
-  const best = Math.min(...means);
-  const most = Math.max(...wins);
   const cells = (items) => items.map((item) => `<td>${item}</td>`).join("");
   $("standings").innerHTML =
     '<tr><th scope="row" colspan="2">Closest days ↑</th>' +
@@ -335,6 +339,52 @@ function renderStandings(results, methods) {
     '</tr><tr><th scope="row" colspan="2"><button class="crps-help" aria-describedby="crps-tip">Mean CRPS ↓</button></th>' +
     cells(means.map((v) => `<span ${Math.abs(v-best)<1e-12 ? 'class="best" title="Best overall forecast"' : ""}>${v.toFixed(4)}</span>`)) +
     "</tr>";
+}
+
+const historyPageSize = 2;
+const compactHistory = matchMedia("(max-width: 680px)");
+let historyOffset = 0, historySelection, historyLineup;
+compactHistory.addEventListener("change", renderHistory);
+
+function renderCompactHistory(results, methods, summary, price) {
+  const { n, wins, means, best, most } = summary;
+  const count = historyPageSize;
+  const lastPage = Math.max(0, Math.ceil(results.length / count) - 1);
+  historyOffset = Math.min(historyOffset, lastPage * count);
+  const recent = results.slice(historyOffset, historyOffset + count);
+  const unit = price ? usd : pct;
+  const latest = results[0].record;
+  const type = {live:"Live", replay:"Replay", mock:"Mock"}[latest.mode] || "History";
+  $("history-period").textContent = type + " · " + n + (n === 1 ? " settled day" : " settled days") + " · " + [...new Set(recent.map(d => d.record.trade_date.slice(0, 4)))].reverse().join("–");
+  $("newer").disabled = historyOffset === 0;
+  $("older").disabled = historyOffset >= lastPage * count;
+  $("history-pages").hidden = false;
+  $("more").hidden = true;
+  $("standings").replaceChildren();
+  const dates = recent.map(({record:r}) => {
+    const actual = price ? r.actual_close : r.actual_pct_change;
+    return `<th scope="col"><button data-day="${r.trade_date}" aria-label="View ${dateText(r.trade_date,true)} chart">${dateText(r.trade_date)}</button>
+      <small>${actual == null ? "Pending" : unit(actual)}</small></th>`;
+  });
+  $("columns").innerHTML = `<tr><th scope="col">Model<small>${price ? "SPY close" : "SPY return"} →</small></th>
+    <th scope="col">Closest<small>Days ↑</small></th>
+    <th scope="col">Mean<small><button class="crps-help" aria-describedby="crps-tip">CRPS ↓</button></small></th>
+    ${dates.join("")}</tr>`;
+  $("rows").innerHTML = methods.map(([id,name,file], i) => {
+    const full = modelLabel(latest.predictions?.[id] || {}, name);
+    const version = full.startsWith(name) ? full.slice(name.length).replace(/^-/, "") : full;
+    const cells = recent.map(d => {
+      const p = d.values[i];
+      const value = p ? unit(price ? p.price : p.mu_pct) : "—";
+      return `<td><span class="${d.closest[i] ? "closest" : ""}">${value}</span>
+        <small><span class="${d.best[i] ? "best" : ""}">${Number.isFinite(d.scores[i]) ? d.scores[i].toFixed(4) : "—"}</span></small></td>`;
+    });
+    return `<tr><th scope="row"><span>${icon(file)}<span>${name}${version ? "<small>"+version+"</small>" : ""}</span></span></th>
+      <td><span class="${n && wins[i] === most ? "closest" : ""}">${n ? wins[i] + "/" + n : "—"}</span></td>
+      <td><span class="${n && means[i] === best ? "best" : ""}">${n ? means[i].toFixed(4) : "—"}</span></td>
+      ${cells.join("")}</tr>`;
+  }).join("");
+  $("scroll-hint").hidden = true;
 }
 
 function renderHistory() {
@@ -360,11 +410,23 @@ function renderHistory() {
   picker.hidden = groups.size < 2;
   if (row && groups.has(lineupKey(row))) picker.value = lineupKey(row);
   const records = groups.get(picker.value) || [];
+  if (historySelection !== row?.trade_date || historyLineup !== picker.value) {
+    const index = Math.max(0, records.indexOf(row));
+    historyOffset = Math.floor(index / historyPageSize) * historyPageSize;
+    historySelection = row?.trade_date;
+    historyLineup = picker.value;
+  }
   const methods = catalog.filter(([id]) => id === "baseline" || records[0]?.predictions?.[id]);
   const results = records.map(record => scoreDay(record, methods));
-  document.querySelector("table").classList.toggle("wide", methods.length > 5);
+  const compact = compactHistory.matches && results.length > 0;
+  const table = document.querySelector(".history table");
+  table.classList.toggle("wide", !compact && methods.length > 5);
+  table.classList.toggle("compact", compact);
   $("replay-note").hidden = results[0]?.record.premarket_source !== "historical_open_gap_proxy";
-  renderStandings(results, methods);
+  const summary = summarize(results, methods);
+  if (compact) return renderCompactHistory(results, methods, summary, price);
+  $("history-pages").hidden = true;
+  renderStandings(summary);
   $("columns").innerHTML =
     "<tr><th>Date</th><th>SPY<span class=full> close</span></th>" +
     methods.map(([,name,file]) =>
@@ -395,7 +457,7 @@ function renderHistory() {
 
 const tableViewport = document.querySelector(".scroll");
 function updateTableView() {
-  const overflow = tableViewport.scrollWidth > tableViewport.clientWidth + 1;
+  const overflow = !compactHistory.matches && tableViewport.scrollWidth > tableViewport.clientWidth + 1;
   $("scroll-hint").hidden = !overflow;
   if (overflow) {
     const dateWidth = $("columns").querySelector("th").getBoundingClientRect().width;
@@ -663,7 +725,9 @@ $("chart").onclick = (e) => {
   const id = e.target.dataset.pick || e.target.closest("[data-agent]")?.dataset.agent;
   if (id) toggleAgent(id);
 };
-$("rows").onclick = (e) => {
+$("older").onclick = () => { historyOffset += historyPageSize; renderHistory(); };
+$("newer").onclick = () => { historyOffset = Math.max(0, historyOffset - historyPageSize); renderHistory(); };
+tableViewport.onclick = (e) => {
   const button = e.target.closest("button[data-day]");
   if (!button) return;
   selectDay(button.dataset.day, $("lineup").value);
@@ -678,6 +742,7 @@ $("more").onclick = () => {
 };
 $("lineup").onchange = () => {
   limit = 10;
+  historyOffset = 0;
   const key = $("lineup").value;
   const records = historyRows.filter((r) => lineupKey(r) === key);
   selectDay((records.find((r) => r.trade_date === row?.trade_date) || records[0]).trade_date, key);

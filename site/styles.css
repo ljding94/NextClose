@@ -358,3 +358,46 @@ footer { text-align:center; margin:24px 0 36px }
 @media(max-width:355px) {
   #reference { display:none }
 }
+
+/* Keep all model rows and overall standings visible while paging through sessions. */
+@media(max-width:680px) {
+  .history .section-title { padding:8px 10px 6px }
+  .history #unit,.history #lineup { font-size:12px; padding:5px }
+  .score-guide { gap:4px 10px; padding:0 10px 6px }
+  #history-pages:not([hidden]) {
+    display:flex; align-items:center; padding:0 6px 4px 10px;
+    font-size:12px; color:var(--muted);
+  }
+  #history-period { margin-right:auto; font-weight:700 }
+  #history-pages button { font-weight:750; padding:6px; color:var(--green) }
+  #history-pages button:disabled { color:#8391a4 }
+  .compact { table-layout:fixed; font-size:clamp(11px,3.1vw,14px) }
+  .compact th,.compact #rows td {
+    padding:3px 0; font-size:inherit; line-height:1.3; position:static;
+  }
+  .compact tr > :first-child { width:27%; padding-left:7px }
+  .compact tr > :nth-child(2) { width:15% }
+  .compact tr > :nth-child(3) { width:18%; border-right:1px solid var(--line) }
+  .compact #columns th { background:#eef3fa; padding-block:6px }
+  .compact #columns button[data-day] { padding:0; font-weight:800; color:#175d86; text-decoration:underline; text-underline-offset:2px }
+  .compact #rows th { color:var(--ink); font-weight:750 }
+  .compact #rows th > span { justify-content:flex-start; gap:5px }
+  .compact #rows img { width:16px; height:16px }
+  .compact #rows td { font-weight:650; height:clamp(37px,6.6svh,50px) }
+  .compact #rows td:nth-child(-n+3) { background:#f8fafd }
+  .compact #rows tr:last-child > * { border-top:2px solid var(--line) }
+  .compact small { display:block; margin:1px 0 0; color:var(--muted); font-weight:600; font-size:.9em }
+  .compact td :is(.closest,.best) { padding:1px 3px; border-radius:4px }
+  #replay-note { font-size:11px; padding:6px 10px }
+}
+@media(max-width:370px) {
+  .history .section-title { gap:4px; padding:6px 8px }
+  .score-guide { gap:3px 7px; padding:0 7px 4px }
+  .score-guide :is(.key,details:not([open])) { font-size:10px }
+  .compact #rows td { height:34px }
+  .compact #rows th { padding-block:1px }
+  .compact tr > :first-child { padding-left:4px }
+  .compact #rows th > span { gap:3px }
+  .compact #rows img { width:14px; height:14px }
+  #history-pages:not([hidden]) { font-size:11px }
+}
