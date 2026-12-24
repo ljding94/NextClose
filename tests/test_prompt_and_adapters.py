@@ -47,6 +47,8 @@ class TestPromptAndAdapters(unittest.TestCase):
         msgs = build_messages(packet)
         self.assertEqual(len(msgs), 2)
         self.assertIn("NextClose", msgs[0]["content"])
+        self.assertIn("minimize expected Continuous Ranked Probability Score (CRPS)", msgs[0]["content"])
+        self.assertIn("lowest mean CRPS across settled trading days wins", msgs[0]["content"])
         self.assertIn("VIX 1-day implied move", msgs[0]["content"])
         self.assertIn(PROMPT_VERSION, msgs[1]["content"])
         self.assertIn("VIX 1-day implied ±1σ move:", msgs[1]["content"])

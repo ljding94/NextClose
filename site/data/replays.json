@@ -1,0 +1,862 @@
+[
+  {
+    "trade_date": "2026-12-10",
+    "prior_spy_close": 722.3948,
+    "market_session": "regular_1600_et",
+    "lineup": "Flagships",
+    "premarket_source": "historical_open_gap_proxy",
+    "prompt_version": "s1-v2.2-nextclose",
+    "premarket_flat_baseline": {
+      "mu_pct": -0.9369,
+      "sigma_pct": 1.3059,
+      "sigma_source": "vix_1d_implied",
+      "crps": 1.330241
+    },
+    "status": "SETTLED",
+    "actual_close": 701.2138,
+    "actual_pct_change": -2.9321,
+    "supplemental_slots": [
+      "deepseek",
+      "glm",
+      "kimi",
+      "meta"
+    ],
+    "predictions": {
+      "claude": {
+        "mu_pct": -0.88,
+        "sigma_pct": 1.0,
+        "reason": "SPY is indicated down 0.94% premarket after 3.7% CPI and Fed hike worries; VIX near 20.7 and 1.67% realized vol support a roughly 1% residual intraday range.",
+        "model_id": "anthropic/claude-opus-5.6",
+        "crps": 1.502663
+      },
+      "gemini": {
+        "mu_pct": -0.92,
+        "sigma_pct": 1.38,
+        "reason": "SPY pre-market gap proxy is -0.94% amid sticky 3.7% CPI and Fed hike concerns, with sigma anchored between 1.31% VIX implied and 1.67% 20d realized vol.",
+        "model_id": "google/gemini-4-carbon",
+        "crps": 1.322463
+      },
+      "gpt": {
+        "mu_pct": -0.89,
+        "sigma_pct": 1.16,
+        "reason": "SPY's 0.94% premarket drop and persistent inflation favor downside, while 1.31% implied and 1.67% realized volatility suggest substantial intraday risk.",
+        "model_id": "openai/gpt-6.3-astra",
+        "crps": 1.424205
+      },
+      "grok": {
+        "mu_pct": -0.65,
+        "sigma_pct": 1.15,
+        "reason": "Open-gap proxy is -0.94% after mixed CPI and equity-selloff headlines; expect partial fill, with sigma near the 1.31% VIX 1-day move.",
+        "model_id": "x-ai/grok-4.7",
+        "crps": 1.65364
+      },
+      "deepseek": {
+        "mu_pct": -1.0,
+        "sigma_pct": 1.4,
+        "reason": "Premarket SPY -0.94%, hawkish CPI/Fed headlines, VIX 1-day ±1.31% and 20d realized ±1.67% anchor a down day with moderate uncertainty.",
+        "model_id": "deepseek/deepseek-v4-pro-0813",
+        "max_tokens": 8192,
+        "crps": 1.249496
+      },
+      "kimi": {
+        "mu_pct": -0.95,
+        "sigma_pct": 1.4,
+        "reason": "SPY's -0.94% premarket gap and hawkish CPI/Fed headlines point lower; sigma blends the 1.31% VIX move with elevated 1.67% realized volatility.",
+        "model_id": "moonshotai/kimi-k3.1-pro",
+        "max_tokens": 2048,
+        "crps": 1.291388
+      },
+      "glm": {
+        "mu_pct": -0.55,
+        "sigma_pct": 1.15,
+        "reason": "SPY premarket -0.94% on hot 3.7% CPI and Fed hike fears; partial gap fade expected with sigma between VIX 1.31% and realized 1.67%.",
+        "model_id": "z-ai/glm-5.4",
+        "max_tokens": 2048,
+        "crps": 1.749377
+      },
+      "meta": {
+        "mu_pct": -0.85,
+        "sigma_pct": 1.5,
+        "reason": "SPY premarket -0.94% after 3.7% CPI headlines backing more Fed hikes, with VIX implied 1.31% and 20-day realized vol 1.67% supporting wide downside-skewed uncertainty.",
+        "model_id": "meta/muse-wonder",
+        "max_tokens": 2048,
+        "crps": 1.348743
+      }
+    },
+    "mode": "replay"
+  },
+  {
+    "trade_date": "2026-12-11",
+    "prior_spy_close": 701.2138,
+    "market_session": "regular_1600_et",
+    "lineup": "Flagships",
+    "premarket_source": "historical_open_gap_proxy",
+    "prompt_version": "s1-v2.2-nextclose",
+    "premarket_flat_baseline": {
+      "mu_pct": -0.0938,
+      "sigma_pct": 1.6523,
+      "sigma_source": "vix_1d_implied",
+      "crps": 0.4153
+    },
+    "status": "SETTLED",
+    "actual_close": 702.998,
+    "actual_pct_change": 0.2544,
+    "supplemental_slots": [
+      "deepseek",
+      "glm",
+      "kimi",
+      "meta"
+    ],
+    "predictions": {
+      "claude": {
+        "mu_pct": 0.1,
+        "sigma_pct": 1.5,
+        "reason": "Flat premarket (-0.09%) after a -2.93% selloff; VIX 26 implies ±1.65% and 20-day realized vol is 1.74%, with slight rebound odds and no scheduled events.",
+        "model_id": "anthropic/claude-opus-5.6",
+        "crps": 0.356877
+      },
+      "gemini": {
+        "mu_pct": 0.05,
+        "sigma_pct": 1.68,
+        "reason": "Following a -2.93% selloff and VIX spike to 26.23, SPY pre-market is flat (-0.09%), pointing to neutral drift with sigma anchored near 1.65% implied and 1.74% realized.",
+        "model_id": "google/gemini-4-carbon",
+        "crps": 0.402517
+      },
+      "gpt": {
+        "mu_pct": 0.12,
+        "sigma_pct": 1.62,
+        "reason": "SPY's nearly flat premarket after a 2.93% sell-off favors a modest rebound, while 1.65% implied and 1.74% realized volatility warrant wide uncertainty.",
+        "model_id": "openai/gpt-6.3-astra",
+        "crps": 0.383032
+      },
+      "grok": {
+        "mu_pct": 0.12,
+        "sigma_pct": 1.72,
+        "reason": "Gap proxy is only -0.09% after SPY -2.93% and VIX 26.23; slight bounce bias, sigma between 1.65% implied and 1.74% 20d realized.",
+        "model_id": "x-ai/grok-4.7",
+        "crps": 0.406143
+      },
+      "deepseek": {
+        "mu_pct": -0.15,
+        "sigma_pct": 1.7,
+        "reason": "Pre-market gap is slightly negative (-0.09%) after a -2.93% prior close; VIX 1-day implied move is ±1.65% and 20-day realized vol ±1.74%, so I anchor near flat with elevated uncertainty.",
+        "model_id": "deepseek/deepseek-v4-pro-0813",
+        "max_tokens": 2048,
+        "crps": 0.43548
+      },
+      "kimi": {
+        "mu_pct": -0.1,
+        "sigma_pct": 1.75,
+        "reason": "SPY’s 2.93% drop, surging VIX and risk-off signals favor a slight negative bias, with uncertainty anchored to 1.65% implied and 1.74% realized volatility.",
+        "model_id": "moonshotai/kimi-k3.1-pro",
+        "max_tokens": 2048,
+        "crps": 0.437501
+      },
+      "glm": {
+        "mu_pct": -0.35,
+        "sigma_pct": 1.75,
+        "reason": "SPY fell 2.93% yesterday with VIX at 26.2 and premarket -0.09%; risk-off headlines and Fed hike concerns suggest a modestly negative drift with ~1.7% daily volatility.",
+        "model_id": "z-ai/glm-5.4",
+        "max_tokens": 2048,
+        "crps": 0.491424
+      },
+      "meta": {
+        "mu_pct": -0.15,
+        "sigma_pct": 1.7,
+        "reason": "Premarket SPY -0.09% after -2.93% drop with VIX up 26.5% to 26.23; implied 1.65% and 20d realized 1.74% vol argue for flat-to-down mean with wide uncertainty.",
+        "model_id": "meta/muse-wonder",
+        "max_tokens": 2048,
+        "crps": 0.43548
+      }
+    },
+    "mode": "replay"
+  },
+  {
+    "trade_date": "2026-12-14",
+    "prior_spy_close": 702.998,
+    "market_session": "regular_1600_et",
+    "lineup": "Flagships",
+    "premarket_source": "historical_open_gap_proxy",
+    "prompt_version": "s1-v2.2-nextclose",
+    "premarket_flat_baseline": {
+      "mu_pct": 0.3204,
+      "sigma_pct": 1.4646,
+      "sigma_source": "vix_1d_implied",
+      "crps": 0.862139
+    },
+    "status": "SETTLED",
+    "actual_close": 695.1636,
+    "actual_pct_change": -1.1144,
+    "supplemental_slots": [
+      "deepseek",
+      "glm",
+      "kimi",
+      "meta"
+    ],
+    "predictions": {
+      "claude": {
+        "mu_pct": -0.45,
+        "sigma_pct": 1.1,
+        "reason": "Headlines cite equities falling about 1% on AI and Fed worries, offset by a +0.32% premarket proxy; VIX at 23 and 1.75% realized vol keep the range wide.",
+        "model_id": "anthropic/claude-opus-5.6",
+        "crps": 0.412464
+      },
+      "gemini": {
+        "mu_pct": 0.15,
+        "sigma_pct": 1.55,
+        "reason": "SPY pre-market is up +0.32%, slightly tempered by bearish AI/growth headlines; sigma blends VIX 1d implied (±1.46%) and 20d realized vol (±1.75%).",
+        "model_id": "google/gemini-4-carbon",
+        "crps": 0.752321
+      },
+      "gpt": {
+        "mu_pct": -0.48,
+        "sigma_pct": 1.32,
+        "reason": "Reuters reports a 1% slide on AI fears despite SPY's 0.32% positive gap proxy, while 1.46% implied and 1.75% realized volatility signal elevated risk.",
+        "model_id": "openai/gpt-6.3-astra",
+        "crps": 0.427825
+      },
+      "grok": {
+        "mu_pct": -0.62,
+        "sigma_pct": 1.58,
+        "reason": "Headlines cite ~1% equity drop on AI/Fed fears vs +0.32% gap proxy; VIX ±1.46% and 20d vol ±1.75% imply a modestly negative close with wide uncertainty.",
+        "model_id": "x-ai/grok-4.7",
+        "crps": 0.430457
+      },
+      "deepseek": {
+        "mu_pct": -0.85,
+        "sigma_pct": 1.55,
+        "reason": "Packet headlines flag AI-driven equity weakness and falling yields; VIX 1-day ±1.46% and 20d realized ±1.75% anchor a negative mean with ~1.55% uncertainty.",
+        "model_id": "deepseek/deepseek-v4-pro-0813",
+        "max_tokens": 8192,
+        "crps": 0.380177
+      },
+      "kimi": {
+        "mu_pct": 0.08,
+        "sigma_pct": 1.55,
+        "reason": "SPY’s +0.32% premarket gap offsets AI and Fed concerns; VIX implies 1.46% versus 1.75% realized volatility.",
+        "model_id": "moonshotai/kimi-k3.1-pro",
+        "max_tokens": 2048,
+        "crps": 0.712261
+      },
+      "glm": {
+        "mu_pct": -0.35,
+        "sigma_pct": 1.45,
+        "reason": "Headlines signal AI-driven equity weakness and falling yields, but SPY premarket is +0.32%; VIX implies ±1.46% and 20d realized vol is 1.75%.",
+        "model_id": "z-ai/glm-5.4",
+        "max_tokens": 2048,
+        "crps": 0.495998
+      },
+      "meta": {
+        "mu_pct": -0.4,
+        "sigma_pct": 1.6,
+        "reason": "Premarket +0.32% conflicts with AI/tech-fear headlines and weak DAX/Nikkei, while VIX implied 1.46% and 20d realized 1.75% signal elevated volatility.",
+        "model_id": "meta/muse-wonder",
+        "max_tokens": 2048,
+        "crps": 0.499094
+      }
+    },
+    "mode": "replay"
+  },
+  {
+    "trade_date": "2026-12-15",
+    "prior_spy_close": 695.1636,
+    "market_session": "regular_1600_et",
+    "lineup": "Flagships",
+    "premarket_source": "historical_open_gap_proxy",
+    "prompt_version": "s1-v2.2-nextclose",
+    "premarket_flat_baseline": {
+      "mu_pct": 0.5334,
+      "sigma_pct": 1.5503,
+      "sigma_source": "vix_1d_implied",
+      "crps": 1.116511
+    },
+    "status": "SETTLED",
+    "actual_close": 686.3323,
+    "actual_pct_change": -1.2704,
+    "supplemental_slots": [
+      "deepseek",
+      "glm",
+      "kimi",
+      "meta"
+    ],
+    "predictions": {
+      "claude": {
+        "mu_pct": 0.48,
+        "sigma_pct": 1.2,
+        "reason": "SPY premarket gap of +0.53% after a -1.11% drop anchors the mean; VIX 24.6 and 1.76% realized vol keep sigma wide, with no scheduled events today.",
+        "model_id": "anthropic/claude-opus-5.6",
+        "crps": 1.150607
+      },
+      "gemini": {
+        "mu_pct": 0.35,
+        "sigma_pct": 1.62,
+        "reason": "SPY premarket is +0.53%, slightly tempered by Nvidia probe and Fed rate-hike headlines; volatility blends VIX 1d implied (1.55%) and 20d realized vol (1.76%).",
+        "model_id": "google/gemini-4-carbon",
+        "crps": 0.976228
+      },
+      "gpt": {
+        "mu_pct": 0.43,
+        "sigma_pct": 1.3,
+        "reason": "SPY's 0.53% opening gap favors a rebound, while Fed and Nvidia concerns temper optimism and 1.55% implied volatility supports elevated uncertainty.",
+        "model_id": "openai/gpt-6.3-astra",
+        "crps": 1.083327
+      },
+      "grok": {
+        "mu_pct": 0.18,
+        "sigma_pct": 1.62,
+        "reason": "Open-gap proxy is +0.53% after a -1.11% close, but VIX 24.6 (±1.55% implied) and Fed/AI risk-off headlines imply only a partial bounce.",
+        "model_id": "x-ai/grok-4.7",
+        "crps": 0.864617
+      },
+      "deepseek": {
+        "mu_pct": 0.15,
+        "sigma_pct": 1.6,
+        "reason": "Premarket gap +0.53% but Fed/AI risk-off headlines and VIX 24.6; expect partial fade to +0.15% with 1.6% sigma.",
+        "model_id": "deepseek/deepseek-v4-pro-0813",
+        "max_tokens": 8192,
+        "crps": 0.846356
+      },
+      "kimi": {
+        "mu_pct": 0.3,
+        "sigma_pct": 1.65,
+        "reason": "SPY’s +0.53% premarket bounce supports a modest gain, but risk-off headlines and 1.55% VIX/1.76% realized volatility warrant wide uncertainty.",
+        "model_id": "moonshotai/kimi-k3.1-pro",
+        "max_tokens": 2048,
+        "crps": 0.94063
+      },
+      "glm": {
+        "mu_pct": 0.35,
+        "sigma_pct": 1.3,
+        "reason": "SPY premarket +0.53% bounce after sell-off, but bearish headlines (JPM street-low target, Fed hike fears) and VIX 24.61 imply ~1.55% move; modest positive drift with wide uncertainty.",
+        "model_id": "z-ai/glm-5.4",
+        "max_tokens": 2048,
+        "crps": 1.019454
+      },
+      "meta": {
+        "mu_pct": 0.3,
+        "sigma_pct": 1.65,
+        "reason": "Premarket SPY +0.53% suggests bounce after -1.11% drop, but VIX 24.6, 1.55% implied and 1.76% realized vol plus bearish Fed/AI headlines keep risk wide.",
+        "model_id": "meta/muse-wonder",
+        "max_tokens": 2048,
+        "crps": 0.94063
+      }
+    },
+    "mode": "replay"
+  },
+  {
+    "trade_date": "2026-12-16",
+    "prior_spy_close": 686.3323,
+    "market_session": "regular_1600_et",
+    "lineup": "Flagships",
+    "premarket_source": "historical_open_gap_proxy",
+    "prompt_version": "s1-v2.2-nextclose",
+    "premarket_flat_baseline": {
+      "mu_pct": 0.4836,
+      "sigma_pct": 1.6,
+      "sigma_source": "vix_1d_implied",
+      "crps": 0.467764
+    },
+    "status": "SETTLED",
+    "actual_close": 693.8878,
+    "actual_pct_change": 1.1009,
+    "supplemental_slots": [
+      "deepseek",
+      "glm",
+      "kimi",
+      "meta"
+    ],
+    "predictions": {
+      "claude": {
+        "mu_pct": 0.42,
+        "sigma_pct": 1.35,
+        "reason": "SPY is indicated +0.48% premarket after two straight 1%+ drops; VIX at 25.4 implies a 1.6% move and Fed hike fears keep the range wide.",
+        "model_id": "anthropic/claude-opus-5.6",
+        "crps": 0.449663
+      },
+      "gemini": {
+        "mu_pct": 0.42,
+        "sigma_pct": 1.55,
+        "reason": "SPY pre-market is +0.48% after back-to-back >1% drops; sigma blends 1.60% VIX 1-day implied and 1.73% 20d realized vol amid rate-hike headlines.",
+        "model_id": "google/gemini-4-carbon",
+        "crps": 0.479673
+      },
+      "gpt": {
+        "mu_pct": 0.46,
+        "sigma_pct": 1.34,
+        "reason": "SPY's 0.48% premarket gain supports a rebound, while 1.60% implied and 1.73% realized volatility warrant substantial intraday uncertainty.",
+        "model_id": "openai/gpt-6.3-astra",
+        "crps": 0.433161
+      },
+      "grok": {
+        "mu_pct": 0.25,
+        "sigma_pct": 1.65,
+        "reason": "Gap proxy +0.48% hints at a bounce after recent losses, but VIX 25.4 (±1.60%) and hawkish Fed headlines limit the close-to-close gain.",
+        "model_id": "x-ai/grok-4.7",
+        "crps": 0.556876
+      },
+      "deepseek": {
+        "mu_pct": 0.25,
+        "sigma_pct": 1.5,
+        "reason": "Premarket gap +0.48% suggests a bounce, but hawkish Fed headlines and VIX 25.4 limit upside; using 1.5% uncertainty.",
+        "model_id": "deepseek/deepseek-v4-pro-0813",
+        "max_tokens": 2048,
+        "crps": 0.538105
+      },
+      "kimi": {
+        "mu_pct": 0.25,
+        "sigma_pct": 1.65,
+        "reason": "SPY’s +0.48% premarket rebound supports a modest gain, but recent losses and Fed concerns warrant caution; VIX and realized volatility imply about 1.6–1.7%.",
+        "model_id": "moonshotai/kimi-k3.1-pro",
+        "max_tokens": 2048,
+        "crps": 0.556876
+      },
+      "glm": {
+        "mu_pct": 0.15,
+        "sigma_pct": 1.55,
+        "reason": "SPY premarket +0.48% hints at a bounce after a -1.27% day, but rising yields and hawkish Fed headlines cap gains; sigma near VIX 1-day ±1.60%.",
+        "model_id": "z-ai/glm-5.4",
+        "max_tokens": 2048,
+        "crps": 0.587921
+      },
+      "meta": {
+        "mu_pct": 0.2,
+        "sigma_pct": 1.7,
+        "reason": "Premarket +0.48% bounce after -1.27% close and recent selloff, but VIX 25.4 with 1.60% implied and 1.73% realized vol plus weak global cues keep uncertainty high.",
+        "model_id": "meta/muse-wonder",
+        "max_tokens": 2048,
+        "crps": 0.583411
+      }
+    },
+    "mode": "replay"
+  },
+  {
+    "trade_date": "2026-12-17",
+    "prior_spy_close": 693.8878,
+    "market_session": "regular_1600_et",
+    "lineup": "Flagships",
+    "premarket_source": "historical_open_gap_proxy",
+    "prompt_version": "s1-v2.2-nextclose",
+    "premarket_flat_baseline": {
+      "mu_pct": 1.2583,
+      "sigma_pct": 1.4974,
+      "sigma_source": "vix_1d_implied",
+      "crps": 1.317815
+    },
+    "status": "SETTLED",
+    "actual_close": 716.803,
+    "actual_pct_change": 3.3024,
+    "supplemental_slots": [
+      "deepseek",
+      "glm",
+      "kimi",
+      "meta"
+    ],
+    "predictions": {
+      "claude": {
+        "mu_pct": 1.2,
+        "sigma_pct": 1.15,
+        "reason": "SPY is indicated up 1.26% premarket after a 1.10% rebound, with VIX easing to 23.77; rising yields and 1.75% realized volatility keep the range wide.",
+        "model_id": "anthropic/claude-opus-5.6",
+        "crps": 1.484158
+      },
+      "gemini": {
+        "mu_pct": 1.15,
+        "sigma_pct": 1.38,
+        "reason": "SPY pre-market is up +1.26% extending yesterday's +1.10% rebound with VIX falling, though rising Treasury yields and elevated 1.75% 20d vol warrant a 1.38% sigma.",
+        "model_id": "google/gemini-4-carbon",
+        "crps": 1.444314
+      },
+      "gpt": {
+        "mu_pct": 1.17,
+        "sigma_pct": 1.18,
+        "reason": "SPY's 1.26% opening gap favors gains, while rising yields temper upside and 1.50% implied volatility supports substantial remaining intraday risk.",
+        "model_id": "openai/gpt-6.3-astra",
+        "crps": 1.499748
+      },
+      "grok": {
+        "mu_pct": 0.7,
+        "sigma_pct": 1.28,
+        "reason": "Premarket gap proxy +1.26% follows a +1.10% bounce, but rising yields/oil and VIX ±1.50% imply only partial gap retention.",
+        "model_id": "x-ai/grok-4.7",
+        "crps": 1.900118
+      },
+      "deepseek": {
+        "mu_pct": 0.65,
+        "sigma_pct": 1.55,
+        "reason": "Premarket gap +1.26%, VIX 1-day implied 1.50%, and falling VIX favor upside; rising yields cap gains, using slightly wider uncertainty.",
+        "model_id": "deepseek/deepseek-v4-pro-0813",
+        "max_tokens": 8192,
+        "crps": 1.833066
+      },
+      "kimi": {
+        "mu_pct": 1.05,
+        "sigma_pct": 1.4,
+        "reason": "SPY’s +1.26% premarket gap supports gains, but rising yields and mixed global markets suggest some fade; uncertainty follows the 1.50% VIX anchor.",
+        "model_id": "moonshotai/kimi-k3.1-pro",
+        "max_tokens": 2048,
+        "crps": 1.526265
+      },
+      "glm": {
+        "mu_pct": 0.55,
+        "sigma_pct": 1.25,
+        "reason": "SPY premarket +1.26% after a +1.10% rebound, but rising yields and 20d vol 1.75% vs VIX implied 1.50% suggest partial gap fade with moderate uncertainty.",
+        "model_id": "z-ai/glm-5.4",
+        "max_tokens": 2048,
+        "crps": 2.059314
+      },
+      "meta": {
+        "mu_pct": 0.85,
+        "sigma_pct": 1.65,
+        "reason": "SPY premarket gap is +1.26% after +1.10% prior close, but rising yields and high 1.75% realized vol vs 1.50% VIX implied argue for partial fade and wide uncertainty.",
+        "model_id": "meta/muse-wonder",
+        "max_tokens": 2048,
+        "crps": 1.62126
+      }
+    },
+    "mode": "replay"
+  },
+  {
+    "trade_date": "2026-12-18",
+    "prior_spy_close": 716.803,
+    "market_session": "regular_1600_et",
+    "lineup": "Flagships",
+    "premarket_source": "historical_open_gap_proxy",
+    "prompt_version": "s1-v2.2-nextclose",
+    "premarket_flat_baseline": {
+      "mu_pct": 0.0233,
+      "sigma_pct": 1.2838,
+      "sigma_source": "vix_1d_implied",
+      "crps": 0.894604
+    },
+    "status": "SETTLED",
+    "actual_close": 727.39,
+    "actual_pct_change": 1.477,
+    "supplemental_slots": [
+      "deepseek",
+      "glm",
+      "kimi",
+      "meta"
+    ],
+    "predictions": {
+      "claude": {
+        "mu_pct": 0.03,
+        "sigma_pct": 1.2,
+        "reason": "Flat premarket (+0.02%) after a 3.3% surge; VIX at 20.4 implies 1.28% while 20-day realized is 1.92%, with Micron and near-5% yields capping upside.",
+        "model_id": "anthropic/claude-opus-5.6",
+        "crps": 0.903015
+      },
+      "gemini": {
+        "mu_pct": 0.0,
+        "sigma_pct": 1.48,
+        "reason": "Flat pre-market SPY (+0.02%) after a +3.30% surge balances Micron chip drag and nearly 5% 10Y yields; sigma blends 1.28% VIX implied and 1.92% realized vol.",
+        "model_id": "google/gemini-4-carbon",
+        "crps": 0.889567
+      },
+      "gpt": {
+        "mu_pct": -0.04,
+        "sigma_pct": 1.22,
+        "reason": "SPY's flat 0.02% opening proxy and rising yields temper yesterday's rally, while falling VIX favors volatility below the 1.92% realized rate.",
+        "model_id": "openai/gpt-6.3-astra",
+        "crps": 0.953821
+      },
+      "grok": {
+        "mu_pct": -0.15,
+        "sigma_pct": 1.48,
+        "reason": "Flat +0.02% premarket after a +3.30% surge, yields near 5% and Micron caution; sigma blends the 1.28% VIX move with 1.92% realized vol.",
+        "model_id": "x-ai/grok-4.7",
+        "crps": 0.995385
+      },
+      "deepseek": {
+        "mu_pct": 0.08,
+        "sigma_pct": 1.55,
+        "reason": "Pre-market flat after 3.3% prior-day surge; VIX implies 1.28% and 20-day realized 1.92%, supporting near-neutral with elevated uncertainty.",
+        "model_id": "deepseek/deepseek-v4-pro-0813",
+        "max_tokens": 8192,
+        "crps": 0.833107
+      },
+      "kimi": {
+        "mu_pct": 0.15,
+        "sigma_pct": 1.45,
+        "reason": "Flat premarket follows a 3.30% SPY surge; global risk-on support is offset by rising yields and chip caution, with volatility still elevated.",
+        "model_id": "moonshotai/kimi-k3.1-pro",
+        "max_tokens": 2048,
+        "crps": 0.792165
+      },
+      "glm": {
+        "mu_pct": 0.15,
+        "sigma_pct": 1.15,
+        "reason": "Flat premarket (+0.02%) after a +3.3% rebound, with VIX implying ±1.28% and 20-day realized vol ±1.92%; yields near 5% cap upside.",
+        "model_id": "z-ai/glm-5.4",
+        "max_tokens": 2048,
+        "crps": 0.819898
+      },
+      "meta": {
+        "mu_pct": 0.1,
+        "sigma_pct": 1.6,
+        "reason": "Premarket flat +0.02% after +3.30% rally with VIX implied 1.28% below 1.92% realized vol; Micron and yields near 5% offset momentum, so near-zero mu with wide sigma.",
+        "model_id": "meta/muse-wonder",
+        "max_tokens": 2048,
+        "crps": 0.819536
+      }
+    },
+    "mode": "replay"
+  },
+  {
+    "trade_date": "2026-12-21",
+    "prior_spy_close": 727.39,
+    "market_session": "regular_1600_et",
+    "lineup": "Flagships",
+    "premarket_source": "historical_open_gap_proxy",
+    "prompt_version": "s1-v2.2-nextclose",
+    "premarket_flat_baseline": {
+      "mu_pct": 0.543,
+      "sigma_pct": 1.0955,
+      "sigma_source": "vix_1d_implied",
+      "crps": 0.256148
+    },
+    "status": "SETTLED",
+    "actual_close": 731.48,
+    "actual_pct_change": 0.5623,
+    "supplemental_slots": [
+      "deepseek",
+      "glm",
+      "kimi",
+      "meta"
+    ],
+    "predictions": {
+      "claude": {
+        "mu_pct": 0.52,
+        "sigma_pct": 0.88,
+        "reason": "SPY premarket is up 0.54% after a sharp rebound, VIX fell to 17.4 and no events are scheduled, but 5% yields and high realized volatility keep risk elevated.",
+        "model_id": "anthropic/claude-opus-5.6",
+        "crps": 0.206463
+      },
+      "gemini": {
+        "mu_pct": 0.48,
+        "sigma_pct": 1.25,
+        "reason": "SPY pre-market is +0.54% following a 3-day rally and falling VIX, though a 5% 10Y yield headline and 1.90% 20d realized vol temper upside and lift sigma above 1.10%.",
+        "model_id": "google/gemini-4-carbon",
+        "crps": 0.29428
+      },
+      "gpt": {
+        "mu_pct": 0.46,
+        "sigma_pct": 0.99,
+        "reason": "SPY's 0.54% opening gap supports gains, while 5% Treasury yields temper upside; falling VIX and an empty calendar offset elevated realized volatility.",
+        "model_id": "openai/gpt-6.3-astra",
+        "crps": 0.235571
+      },
+      "grok": {
+        "mu_pct": 0.28,
+        "sigma_pct": 1.28,
+        "reason": "Premarket gap +0.54% after a winning week, but 10Y yield retaking 5% and 1.90% realized vol vs 1.10% VIX imply only modest upside.",
+        "model_id": "x-ai/grok-4.7",
+        "crps": 0.323868
+      },
+      "deepseek": {
+        "mu_pct": 0.55,
+        "sigma_pct": 1.4,
+        "reason": "Premarket +0.54% and positive futures, VIX 1-day 1.10% vs 20d realized 1.90%, no scheduled events; modest upside with moderate uncertainty.",
+        "model_id": "deepseek/deepseek-v4-pro-0813",
+        "max_tokens": 8192,
+        "crps": 0.327216
+      },
+      "kimi": {
+        "mu_pct": 0.45,
+        "sigma_pct": 1.25,
+        "reason": "SPY’s +0.543% premarket gap and firm global equities support gains, while 5% Treasury yields temper upside; volatility blends the 1.10% VIX move with higher realized vol.",
+        "model_id": "moonshotai/kimi-k3.1-pro",
+        "max_tokens": 2048,
+        "crps": 0.296141
+      },
+      "glm": {
+        "mu_pct": 0.35,
+        "sigma_pct": 0.95,
+        "reason": "SPY premarket +0.54% after winning week, VIX 17.39 implies ±1.10% daily move; modest positive drift with slightly sub-implied volatility.",
+        "model_id": "z-ai/glm-5.4",
+        "max_tokens": 2048,
+        "crps": 0.240859
+      },
+      "meta": {
+        "mu_pct": 0.4,
+        "sigma_pct": 1.4,
+        "reason": "Premarket +0.54% and futures higher after a winning week support gains, but 1.90% realized vol vs 1.10% VIX implied and 5% 10Y yield warrant wide uncertainty.",
+        "model_id": "meta/muse-wonder",
+        "max_tokens": 2048,
+        "crps": 0.334671
+      }
+    },
+    "mode": "replay"
+  },
+  {
+    "trade_date": "2026-12-22",
+    "prior_spy_close": 731.48,
+    "market_session": "regular_1600_et",
+    "lineup": "Flagships",
+    "premarket_source": "historical_open_gap_proxy",
+    "prompt_version": "s1-v2.2-nextclose",
+    "premarket_flat_baseline": {
+      "mu_pct": -0.3527,
+      "sigma_pct": 1.0709,
+      "sigma_source": "vix_1d_implied",
+      "crps": 0.250544
+    },
+    "status": "SETTLED",
+    "actual_close": 728.7,
+    "actual_pct_change": -0.3801,
+    "supplemental_slots": [
+      "deepseek",
+      "glm",
+      "kimi",
+      "meta"
+    ],
+    "predictions": {
+      "claude": {
+        "mu_pct": -0.27,
+        "sigma_pct": 0.92,
+        "reason": "Premarket gap of -0.35% on chip-curb worries and 5% yields; VIX 17 implies 1.07%, realized vol is high, but no events and holiday week temper the range.",
+        "model_id": "anthropic/claude-opus-5.6",
+        "crps": 0.22025
+      },
+      "gemini": {
+        "mu_pct": -0.32,
+        "sigma_pct": 1.15,
+        "reason": "SPY premarket is -0.35% amid chip sector headwinds and 10Y yields above 5%, while VIX 1-day implied move (1.07%) and empty calendar support a 1.15% sigma.",
+        "model_id": "google/gemini-4-carbon",
+        "crps": 0.270002
+      },
+      "gpt": {
+        "mu_pct": -0.29,
+        "sigma_pct": 1.01,
+        "reason": "SPY's 0.35% negative gap and chip-sector pressure favor modest losses, while VIX implies 1.07% volatility and recent realized volatility remains elevated.",
+        "model_id": "openai/gpt-6.3-astra",
+        "crps": 0.239236
+      },
+      "grok": {
+        "mu_pct": -0.28,
+        "sigma_pct": 1.18,
+        "reason": "Premarket proxy is -0.35% with chip-curb headlines and a 5.01% 10-year; no events, so sigma sits between VIX ±1.07% and 1.68% realized vol.",
+        "model_id": "x-ai/grok-4.7",
+        "crps": 0.279146
+      },
+      "deepseek": {
+        "mu_pct": -0.35,
+        "sigma_pct": 1.2,
+        "reason": "Premarket SPY -0.35%, VIX 1-day ±1.07%, 20d realized ±1.68%, negative chip-export/Nvidia headlines; modest downside with elevated uncertainty.",
+        "model_id": "deepseek/deepseek-v4-pro-0813",
+        "max_tokens": 2048,
+        "crps": 0.280735
+      },
+      "kimi": {
+        "mu_pct": -0.25,
+        "sigma_pct": 1.15,
+        "reason": "The -0.35% premarket gap and chip-export pressure suggest modest downside, with uncertainty between 1.07% VIX-implied and 1.68% realized volatility.",
+        "model_id": "moonshotai/kimi-k3.1-pro",
+        "max_tokens": 2048,
+        "crps": 0.274615
+      },
+      "glm": {
+        "mu_pct": -0.25,
+        "sigma_pct": 1.1,
+        "reason": "SPY premarket -0.35% on chip-export curbs and Nvidia downgrade, with 10Y above 5%; VIX implies ±1.07% and 20d realized vol is 1.68%.",
+        "model_id": "z-ai/glm-5.4",
+        "max_tokens": 2048,
+        "crps": 0.263196
+      },
+      "meta": {
+        "mu_pct": -0.28,
+        "sigma_pct": 1.35,
+        "reason": "Premarket SPY -0.35% amid chip-export curbs and 10Y above 5%, with VIX implied 1.07% below 1.68% realized vol, suggesting a slightly negative, wide forecast.",
+        "model_id": "meta/muse-wonder",
+        "max_tokens": 2048,
+        "crps": 0.318448
+      }
+    },
+    "mode": "replay"
+  },
+  {
+    "trade_date": "2026-12-23",
+    "prior_spy_close": 728.7,
+    "market_session": "regular_1600_et",
+    "lineup": "Flagships",
+    "premarket_source": "historical_open_gap_proxy",
+    "prompt_version": "s1-v2.2-nextclose",
+    "premarket_flat_baseline": {
+      "mu_pct": -0.0261,
+      "sigma_pct": 1.0929,
+      "sigma_source": "vix_1d_implied",
+      "crps": 0.488044
+    },
+    "status": "SETTLED",
+    "actual_close": 734.46,
+    "actual_pct_change": 0.7904,
+    "supplemental_slots": [
+      "deepseek",
+      "glm",
+      "kimi",
+      "meta"
+    ],
+    "predictions": {
+      "claude": {
+        "mu_pct": 0.05,
+        "sigma_pct": 0.82,
+        "reason": "Flat premarket (-0.03%), VIX 17.35 implying 1.09%, and no scheduled events before the holiday suggest a quieter session, though 5% yields and 1.33% realized vol keep risk.",
+        "model_id": "anthropic/claude-opus-5.6",
+        "crps": 0.44159
+      },
+      "gemini": {
+        "mu_pct": -0.02,
+        "sigma_pct": 0.98,
+        "reason": "Flat SPY premarket (-0.03%) and empty pre-holiday calendar balance 5.02% 10Y yield headwinds, justifying near-zero drift and volatility slightly below 1.09% VIX implied.",
+        "model_id": "google/gemini-4-carbon",
+        "crps": 0.482119
+      },
+      "gpt": {
+        "mu_pct": 0.04,
+        "sigma_pct": 0.84,
+        "reason": "SPY's nearly flat premarket and empty calendar favor a muted pre-holiday session, though 1.33% realized volatility and trade tensions warrant caution.",
+        "model_id": "openai/gpt-6.3-astra",
+        "crps": 0.447276
+      },
+      "grok": {
+        "mu_pct": -0.15,
+        "sigma_pct": 1.12,
+        "reason": "Near-flat -0.03% gap and empty calendar temper 5.02% yields and trade-war headlines; sigma sits between 1.09% VIX implied and 1.33% 20-day realized vol.",
+        "model_id": "x-ai/grok-4.7",
+        "crps": 0.559464
+      },
+      "deepseek": {
+        "mu_pct": -0.2,
+        "sigma_pct": 1.2,
+        "reason": "Pre-market flat but negative chip-export/yield headlines and prior -0.38% suggest slight downside; VIX 1-day 1.09% and 20d realized 1.33% anchor uncertainty.",
+        "model_id": "deepseek/deepseek-v4-pro-0813",
+        "max_tokens": 8192,
+        "crps": 0.589211
+      },
+      "kimi": {
+        "mu_pct": -0.2,
+        "sigma_pct": 1.15,
+        "reason": "Flat premarket and trade-war/yield headwinds imply slight downside; uncertainty blends the 1.09% VIX move with 1.33% realized volatility.",
+        "model_id": "moonshotai/kimi-k3.1-pro",
+        "max_tokens": 2048,
+        "crps": 0.589457
+      },
+      "glm": {
+        "mu_pct": -0.15,
+        "sigma_pct": 1.1,
+        "reason": "Flat premarket (-0.03%) but 10Y yield at 5.02% and trade-war headlines tilt slightly negative; sigma near VIX 1-day implied 1.09% vs 1.33% realized.",
+        "model_id": "z-ai/glm-5.4",
+        "max_tokens": 2048,
+        "crps": 0.559602
+      },
+      "meta": {
+        "mu_pct": -0.18,
+        "sigma_pct": 1.25,
+        "reason": "Premarket is flat at -0.03% but 10Y at 5.02% and chip-export trade-war headlines weigh, with VIX implied 1.09% and 20d realized vol 1.33% supporting wide uncertainty.",
+        "model_id": "meta/muse-wonder",
+        "max_tokens": 2048,
+        "crps": 0.578427
+      }
+    },
+    "mode": "replay"
+  }
+]

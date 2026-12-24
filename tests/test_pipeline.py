@@ -10,7 +10,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from arena.pipeline import default_repo_root, main, render_evening_x_post
+from arena.pipeline import default_repo_root, main, render_evening_x_post, run_day
+from datetime import date
 from arena.prompt import derive_directional_fields
 from arena.scoring import settle_prediction_record
 
@@ -41,6 +42,17 @@ class TestNextClosePipeline(unittest.TestCase):
     def _assert_no_jargon_or_links(self, text: str, label: str) -> None:
         for token in FORBIDDEN_MAIN_POST_TOKENS:
             self.assertNotIn(token, text, f"{label} must not contain {token!r}")
+
+    def test_morning_forecasts_are_frozen_before_any_repeat_api_call(self):
+        day = date(2026, 12, 24)
+        path = self.root / "predictions" / f"{day}.json"
+        path.parent.mkdir()
+        snapshot = '{"mode":"live"}'
+        path.write_text(snapshot)
+        for mock in (True, False):
+            with self.assertRaises(FileExistsError):
+                run_day(trade_date=day, mock=mock, root_dir=self.root)
+        self.assertEqual(path.read_text(), snapshot)
 
     def test_ten_day_mock_pipeline_generates_pngs_plain_drafts_and_weekly_recap(self) -> None:
         # 2026-01-05 (Mon) through 2026-01-16 (Fri) = 10 consecutive NYSE trading days (exact Week 1 + Week 2)
@@ -85,17 +97,18 @@ class TestNextClosePipeline(unittest.TestCase):
         # Validate plain-words morning post (<= 280 chars, no jargon, no link)
         morning_txt = (drafts_dir / "2026-01-16-morning.txt").read_text(encoding="utf-8")
         self.assertIn("NextClose · Day 10 ☀️", morning_txt)
-        self.assertIn("Where will the S&P 500 close today? 4 AIs called it before the bell:", morning_txt)
-        self.assertIn("(range ", morning_txt)
+        self.assertIn("Where will the S&P 500 close today? 8 AIs called it before the bell:", morning_txt)
+        for slot in json.loads((self.root / "config/models.json").read_text())["slots"]:
+            self.assertIn(slot["display_name"] + ":", morning_txt)
         self.assertIn("Pre-market:", morning_txt)
         self.assertIn("Not financial advice", morning_txt)
         self.assertLessEqual(len(morning_txt), 280)
         self._assert_no_jargon_or_links(morning_txt, "morning.txt")
 
-        # Validate morning self-reply contains all 4 reasons + live scoreboard URL
+        # Validate morning self-reply contains all reasons + live scoreboard URL
         reply_txt = (drafts_dir / "2026-01-16-morning-reply.txt").read_text(encoding="utf-8")
         self.assertIn("Why they called it:", reply_txt)
-        for name in ("Gemini:", "GPT:", "Grok:", "Claude:"):
+        for name in ("Gemini:", "GPT:", "Grok:", "Claude:", "DeepSeek:", "Kimi:", "GLM:", "Meta:"):
             self.assertIn(name, reply_txt)
         self.assertIn("Live scoreboard: nextclose.ljding.com", reply_txt)
 

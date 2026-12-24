@@ -9,7 +9,7 @@ from typing import Any
 
 from arena.data_packet import canonical_json
 
-PROMPT_VERSION = "s1-v2.1-nextclose"
+PROMPT_VERSION = "s1-v2.2-nextclose"
 REQUIRED_KEYS = frozenset({"mu_pct", "sigma_pct", "reason"})
 MIN_MU_PCT = -25.0
 MAX_MU_PCT = 25.0
@@ -71,6 +71,9 @@ SYSTEM_PROMPT = (
     "benchmark experiment (not financial advice). You have NO web search and NO "
     "external tools. Base your forecast solely on the frozen pre-market data packet "
     "provided by the user.\n\n"
+    "Your goal is to minimize expected Continuous Ranked Probability Score (CRPS) "
+    "for today's SPY return. The lowest mean CRPS across settled trading days wins. "
+    "Closest-price wins and direction accuracy are secondary statistics only.\n\n"
     "Task: Forecast today's official Close-to-Close percentage change of SPY "
     "((close_today / close_yesterday - 1) * 100, split/dividend-adjusted close) "
     "as a Gaussian predictive distribution N(mu_pct, sigma_pct^2):\n"
@@ -78,12 +81,11 @@ SYSTEM_PROMPT = (
     "- sigma_pct: symmetric +/-1-sigma (~68.3% confidence) interval half-width in % points, "
     "so there is roughly a 2/3 probability that today's actual SPY Close-to-Close % change lands "
     "inside [mu_pct - sigma_pct, mu_pct + sigma_pct]. Must satisfy 0.05 <= sigma_pct <= 15.0.\n"
-    "- Volatility calibration: On normal non-event days, anchor sigma_pct around or below the VIX "
-    "1-day implied move (and noticeably narrower on early-close half-days like Christmas Eve). "
-    "Only exceed the VIX 1-day implied move when a major scheduled catalyst (CPI, FOMC, jobs report) "
-    "justifies elevated single-day volatility. Lazily wide ranges are strictly penalized by CRPS.\n"
-    "- Scoring: Continuous Ranked Probability Score (CRPS) — sharp, well-calibrated intervals beat "
-    "overconfident or overly wide guesses.\n\n"
+    "CRPS scores the entire Gaussian distribution against the realized return. Choose "
+    "mu_pct and sigma_pct together. A narrow forecast that misses by a lot and an "
+    "unnecessarily wide forecast both incur penalties. Use the VIX 1-day implied move "
+    "and recent realized volatility as anchors. Calibrate uncertainty to the evidence "
+    "in the packet, including scheduled events and the length of the session.\n\n"
     "Output ONLY a single raw JSON object with NO markdown fences, NO extra keys, "
     "and NO surrounding text:\n"
     '{"mu_pct": <float>, "sigma_pct": <float>, '

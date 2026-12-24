@@ -146,7 +146,7 @@ def render_morning_x_post(
 
     lines = [
         f"NextClose · Day {day_num} ☀️",
-        "Where will the S&P 500 close today? 4 AIs called it before the bell:",
+        f"Where will the S&P 500 close today? {len(preds)} AIs called it before the bell:",
         "",
     ]
     for s_cfg in slots:
@@ -155,6 +155,9 @@ def render_morning_x_post(
         if not p:
             continue
         mu = float(p["mu_pct"])
+        if len(preds) > 4:
+            lines.append(f"{s_cfg['display_name']}: {_fmt_signed_1d(mu)}")
+            continue
         sigma = float(p["sigma_pct"])
         lo = _fmt_signed_1d(mu - sigma, include_pct=False)
         hi = _fmt_signed_1d(mu + sigma, include_pct=False)
@@ -171,7 +174,7 @@ def render_morning_reply_x_post(
     record: dict[str, Any],
     slots: Sequence[dict[str, Any]],
 ) -> str:
-    """Render morning self-reply with all 4 one-sentence reasons and live scoreboard URL."""
+    """Render morning self-reply with all one-sentence reasons and live scoreboard URL."""
     preds = record.get("predictions") or {}
     lines = ["Why they called it:"]
     for s_cfg in slots:
@@ -651,6 +654,11 @@ def run_day(
     scoreboard_path = root_dir / "site" / "data" / "scoreboard.json"
 
     session_date = latest_trading_day_on_or_before(trade_date)
+    existing_prediction = predictions_dir / f"{session_date.isoformat()}.json"
+    if existing_prediction.exists() and (
+        not mock or json.loads(existing_prediction.read_text(encoding="utf-8")).get("mode") == "live"
+    ):
+        raise FileExistsError(f"Forecast already recorded for {session_date}. Use score to settle it.")
     existing_packet_path = packets_dir / f"{session_date.isoformat()}.json"
 
     if reuse_existing_packet and existing_packet_path.is_file():
@@ -835,7 +843,7 @@ def build_cli_parser() -> argparse.ArgumentParser:
     run_p = sub.add_parser(
         "predict",
         aliases=["run"],
-        help="Morning pre-market run (~9:10 AM ET): packet, 4 AI calls, drafts, and PNG chart.",
+        help="Morning pre-market run (~9:10 AM ET): packet, model calls, drafts, and PNG chart.",
     )
     mode_grp = run_p.add_mutually_exclusive_group(required=True)
     mode_grp.add_argument("--mock", action="store_true", help="Run offline deterministic mock pipeline.")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import tempfile
 import unittest
@@ -96,6 +97,38 @@ class TestReplayAndChartPrecision(unittest.TestCase):
         self.assertEqual(payload["headlines"], [])
         self.assertIsNotNone(payload["vix_1d_implied_pct"])
         self.assertGreater(actual_close, 0.0)
+
+    def test_different_model_cache_is_preserved(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp)
+            (out_dir / "records").mkdir()
+            path = out_dir / "records" / "2026-12-10.json"
+            original = json.dumps({"predictions": {"gpt": {"model_id": "openai/previous"}}})
+            path.write_text(original)
+            with self.assertRaisesRegex(ValueError, "different models"):
+                run_historical_replay(
+                    start_date=date(2026, 12, 10), end_date=date(2026, 12, 10),
+                    mock=True, root_dir=default_repo_root(), out_dir=out_dir,
+                )
+            self.assertEqual(path.read_text(), original)
+
+    def test_retest_reuses_inputs_and_rejects_changed_packets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            args = dict(start_date=date(2026, 12, 10), end_date=date(2026, 12, 11),
+                        mock=True, with_news=True, root_dir=default_repo_root())
+            source = root / "original"
+            original = run_historical_replay(**args, out_dir=source)
+            repeated = run_historical_replay(**args, out_dir=root / "new", retest_dir=source)
+            for a, b in zip(original["records"], repeated["records"], strict=True):
+                self.assertEqual(a["packet_sha256"], b["packet_sha256"])
+                self.assertEqual(a["settlement"]["actual_close"], b["settlement"]["actual_close"])
+            first = source / "records" / "2026-12-10.json"
+            changed = json.loads(first.read_text())
+            changed["headlines"][0]["title"] = "Changed headline"
+            first.write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError, "packet differs"):
+                run_historical_replay(**args, out_dir=root / "changed", retest_dir=source)
 
     def test_paired_mock_ab_replay_generates_comparison_and_png_without_touching_live_slate(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

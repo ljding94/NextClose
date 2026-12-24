@@ -8,7 +8,7 @@
   "settlement_basis": "adjusted_close",
   "morning_cutoff_et": "09:10",
   "evening_settle_et": "16:15",
-  "prompt_version": "s1-v2.1-nextclose",
+  "prompt_version": "s1-v2.2-nextclose",
   "provider": "openrouter",
   "openrouter_endpoint": "https://openrouter.ai/api/v1/chat/completions",
   "temperature": 0,
@@ -19,14 +19,14 @@
     {
       "slot": "gemini",
       "display_name": "Gemini",
-      "model_id": "google/gemini-helium",
+      "model_id": "google/gemini-4-carbon",
       "temperature": 0,
       "color": "#4285F4"
     },
     {
       "slot": "gpt",
       "display_name": "GPT",
-      "model_id": "openai/gpt-6.2-sol",
+      "model_id": "openai/gpt-6.3-astra",
       "temperature": 0,
       "color": "#10A37F"
     },
@@ -40,9 +40,37 @@
     {
       "slot": "claude",
       "display_name": "Claude",
-      "model_id": "anthropic/claude-sonnet-5.6",
+      "model_id": "anthropic/claude-opus-5.6",
       "temperature": 0,
       "color": "#D97757"
+    },
+    {
+      "slot": "deepseek",
+      "display_name": "DeepSeek",
+      "model_id": "deepseek/deepseek-v4-pro-0813",
+      "temperature": 0,
+      "color": "#3665dd"
+    },
+    {
+      "slot": "kimi",
+      "display_name": "Kimi",
+      "model_id": "moonshotai/kimi-k3.1-pro",
+      "temperature": 0,
+      "color": "#158ba2"
+    },
+    {
+      "slot": "glm",
+      "display_name": "GLM",
+      "model_id": "z-ai/glm-5.4",
+      "temperature": 0,
+      "color": "#9f507d"
+    },
+    {
+      "slot": "meta",
+      "display_name": "Meta",
+      "model_id": "meta/muse-wonder",
+      "temperature": 0,
+      "color": "#006ed4"
     }
   ]
 }

@@ -408,6 +408,8 @@ def score_arena(
         history_rows.append(
             {
                 "day_number": rec.get("day_number"),
+                "mode": rec.get("mode"),
+                "prompt_version": rec.get("prompt_version"),
                 "trade_date": rec["trade_date"],
                 "market_session": rec.get("market_session", "regular_1600_et"),
                 "prior_close_date": rec.get("prior_close_date"),

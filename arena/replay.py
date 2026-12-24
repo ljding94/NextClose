@@ -729,10 +729,10 @@ def render_ab_comparison_md(
     lines: list[str] = [
         f"# NextClose — Paired A/B Replay: No-News vs. With-News ({dates[0]} to {dates[-1]})",
         "",
-        f"- **Control (A — No-News):** `drafts/replay-10d/` (`headlines: []`, cost `${total_no_cost:.4f}`)",
-        f"- **Treatment (B — With-News):** `drafts/replay-10d-news/` (strict `[T-1 16:00 ET, T 09:10 ET]` headlines, cost `${total_yes_cost:.4f}`)",
+        f"- **Control (A — No-News):** (`headlines: []`, cost `${total_no_cost:.4f}`)",
+        f"- **Treatment (B — With-News):** (strict `[T-1 16:00 ET, T 09:10 ET]` headlines, cost `${total_yes_cost:.4f}`)",
         f"- **Baseline Parity Check:** `Pre-market holds flat (VIX/√252)` CRPS = `{no_flat['mean_crps']:.4f}` (A) vs `{yes_flat['mean_crps']:.4f}` (B) (`|Δ| = {max_flat_diff:.6f}`)",
-        f"- **Overall A/B Verdict:** Average model ΔCRPS = **`{avg_delta:+.4f}`** ({'improved' if avg_delta < 0 else 'worsened'} CRPS; **{improved_models}/4** models improved with pre-market news).",
+        f"- **Overall A/B Verdict:** Average model ΔCRPS = **`{avg_delta:+.4f}`** ({'improved' if avg_delta < 0 else 'worsened'} CRPS; **{improved_models}/{len(slots)}** models improved with pre-market news).",
         "",
         "## Head-to-Head Model Comparison (Negative ΔCRPS = News Helped)",
         "",
@@ -833,6 +833,7 @@ def run_historical_replay(
     out_dir: Path,
     with_news: bool = False,
     compare_dir: Path | None = None,
+    retest_dir: Path | None = None,
     config_path: Path | None = None,
     adapter: ModelAdapter | None = None,
 ) -> dict[str, Any]:
@@ -843,6 +844,18 @@ def run_historical_replay(
         SlotConfig.from_dict(s, default_temperature=float(config.get("temperature", 0)))
         for s in config["slots"]
     ]
+
+    # Check before any paid calls. Otherwise an old replay could be scored
+    # and published in a new summary under the current model names.
+    lineup = {slot.slot: slot.model_id for slot in slots}
+
+    def same_lineup(record: dict[str, Any]) -> bool:
+        return {key: p.get("model_id") for key, p in record["predictions"].items()} == lineup
+
+    records_dir = out_dir / "records"
+    for path in records_dir.glob("????-??-??.json"):
+        if not same_lineup(json.loads(path.read_text(encoding="utf-8"))):
+            raise ValueError(f"{path} uses different models. Choose a fresh --out-dir to preserve that replay.")
 
     bundle = fetch_historical_market_bundle(start_date, end_date, mock=mock)
     trading_dates = [
@@ -855,7 +868,7 @@ def run_historical_replay(
 
     # Optional single bulk Massive news fetch across the whole window (obeying 12.6s spacing!)
     massive_bulk_news: list[dict[str, Any]] | None = None
-    if with_news and not mock:
+    if with_news and not mock and retest_dir is None:
         m_key = load_secret_key("MASSIVE_API_KEY")
         if m_key:
             mc = MassiveClient(api_key=m_key)
@@ -884,12 +897,17 @@ def run_historical_replay(
             timeout_seconds=float(config.get("timeout_seconds", 60)),
         )
 
-    records_dir = out_dir / "records"
     records_dir.mkdir(parents=True, exist_ok=True)
     settled_records: list[dict[str, Any]] = []
     http_session = requests.Session()
 
     for idx, td in enumerate(trading_dates, start=1):
+        original = None
+        if retest_dir is not None:
+            source = retest_dir / "records" / f"{td.isoformat()}.json"
+            original = json.loads(source.read_text(encoding="utf-8"))
+            if original["trade_date"] != td.isoformat() or original["with_news"] != with_news:
+                raise ValueError(f"Incompatible replay source {source}")
         cache_path = records_dir / f"{td.isoformat()}.json"
         if cache_path.is_file():
             cached = json.loads(cache_path.read_text(encoding="utf-8"))
@@ -897,6 +915,7 @@ def run_historical_replay(
                 cached.get("mode") == ("mock" if mock else "live")
                 and cached.get("prompt_version") == PROMPT_VERSION
                 and bool(cached.get("with_news", False)) == bool(with_news)
+                and (original is None or cached["packet_sha256"] == original["packet_sha256"])
             ):
                 cached["day_number"] = idx
                 settled_records.append(cached)
@@ -911,7 +930,11 @@ def run_historical_replay(
         news_meta: dict[str, Any] = {}
         hl_source = "empty_replay"
         if with_news:
-            if mock:
+            if original is not None:
+                day_headlines = original["headlines"]
+                news_meta = original["news_meta"]
+                hl_source = "mock_premarket_news" if mock else "+".join(news_meta.get("sources") or ["none"])
+            elif mock:
                 _, cutoff_utc = compute_cutoff_utc(td, DEFAULT_CUTOFF_ET)
                 day_headlines = generate_mock_headlines(td, cutoff_utc, max_items=DEFAULT_MAX_HEADLINES)
                 hl_source = "mock_premarket_news"
@@ -937,6 +960,11 @@ def run_historical_replay(
             headlines=day_headlines,
             headlines_source=hl_source,
         )
+        if original is not None:
+            if packet["packet_sha256"] != original["packet_sha256"]:
+                raise ValueError(f"Reconstructed packet differs from original replay on {td}")
+            # Keep the same settlement even if the vendor revised a historical close.
+            actual_close = float(original["settlement"]["actual_close"])
         payload = packet["payload"]
         messages = build_messages(packet)
         now_utc = utc_now_iso()
@@ -1051,7 +1079,9 @@ def run_historical_replay(
             [json.loads(p.read_text(encoding="utf-8")) for p in (compare_dir / "records").glob("*.json")],
             key=lambda r: r["trade_date"],
         )
-        if no_news_records:
+        if any(not same_lineup(r) for r in no_news_records):
+            print("Skipping A/B comparison because the no-news replay used different models.")
+        elif no_news_records:
             no_news_scored = score_arena(no_news_records, config["slots"])
             ab_md = render_ab_comparison_md(
                 no_news_records=no_news_records,
@@ -1093,16 +1123,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--end", required=True, help="End trading date YYYY-MM-DD.")
     parser.add_argument("--with-news", action="store_true", help="Include strictly filtered pre-market historical headlines.")
     parser.add_argument("--compare-dir", type=Path, default=None, help="Baseline No-News replay dir for A/B report & chart.")
+    parser.add_argument("--retest-dir", type=Path, help="Reuse an earlier replay's headlines and settlements and verify packet hashes.")
     parser.add_argument("--out-dir", type=Path, default=None, help="Output directory.")
     parser.add_argument("--root", type=Path, default=None, help="Override repository root directory.")
     parser.add_argument("--config", type=Path, default=None, help="Override path to config/models.json.")
 
     args = parser.parse_args(argv)
     root_dir = (args.root or default_repo_root()).resolve()
-    default_out = root_dir / "drafts" / ("replay-10d-news" if args.with_news else "replay-10d")
+    default_out = root_dir / "drafts" / ("replay-flagship-news" if args.with_news else "replay-flagship")
     out_dir = (args.out_dir or default_out).resolve()
     compare_dir = args.compare_dir.resolve() if args.compare_dir else (
-        (root_dir / "drafts" / "replay-10d") if args.with_news else None
+        (root_dir / "drafts" / "replay-flagship") if args.with_news else None
     )
 
     res = run_historical_replay(
@@ -1113,6 +1144,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         out_dir=out_dir,
         with_news=bool(args.with_news),
         compare_dir=compare_dir,
+        retest_dir=args.retest_dir,
         config_path=args.config,
     )
     print(f"Summary written:  {res['summary_path']}")

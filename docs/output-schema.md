@@ -39,7 +39,7 @@ Written during the morning (~9:10 AM ET) `run` step and settled in place during 
   "cutoff_utc": "2026-01-16T14:10:00Z",
   "created_at_utc": "2026-01-16T14:10:12Z",
   "mode": "mock",
-  "prompt_version": "s1-v2-nextclose",
+  "prompt_version": "s1-v2.2-nextclose",
   "packet_path": "data/packets/2026-01-16.json",
   "packet_sha256": "<64-char sha256 hex>",
   "prior_spy_close": 592.41,
@@ -50,9 +50,9 @@ Written during the morning (~9:10 AM ET) `run` step and settled in place during 
   "realized_vol_20d_pct": 0.89,
   "predictions": {
     "gemini": {
-      "model_id": "google/gemini-helium",
+      "model_id": "google/gemini-4-carbon",
       "display_name": "Gemini",
-      "raw_model": "google/gemini-helium",
+      "raw_model": "google/gemini-4-carbon",
       "mu_pct": 0.48,
       "sigma_pct": 0.72,
       "implied_p_up": 0.747507,
@@ -100,13 +100,13 @@ Written during the morning (~9:10 AM ET) `run` step and settled in place during 
 Consumed directly by `site/app.js`. Top-level fields:
 - `schema_version` (`"2.0"`), `brand_name` (`"NextClose"`), `site_url` (`"https://nextclose.ljding.com"`), `mode`, `season`, `prompt_version`, `disclaimer`.
 - `summary`: `{total_days, settled_days, pending_days, flat_actual_days, mean_abs_spy_move_pct, premarket_flat_crps, avg_model_coverage_1sigma, target_coverage_1sigma}`.
-- `latest`: Latest session metadata + all 4 models' `mu_pct`, `sigma_pct`, `implied_p_up`, `implied_direction`, `reason`, and settlement metrics.
+- `latest`: Latest session metadata + all configured models' `mu_pct`, `sigma_pct`, `implied_p_up`, `implied_direction`, `reason`, and settlement metrics.
 - `models`: Ranked ascending by `mean_crps` (with `crpss`, `mae_pct`, `coverage_1sigma`, `mean_sigma_pct`, `directional_hit_rate`, `dir_wins`, `dir_losses`, `dir_excluded`, `streak_label`).
 - `baselines`:
   1. `premarket_flat` ("Pre-market holds flat", primary baseline): `mu = premarket_pct`, `sigma = VIX / sqrt(252)` (fallback: `trailing_20d_vol_pct`, floor `0.20%`; records `sigma_source`).
   2. `always_up` ("Always Up (+0.04%)"): `mu = +0.04`, same volatility anchor (`sigma_source`).
   3. `same_as_yesterday` ("Same as Yesterday"): `mu = prior_spy_pct_change`, same volatility anchor (`sigma_source`).
-- `cumulative_crps_series`: Day-by-day running mean CRPS for all 4 models + `premarket_flat`.
+- `cumulative_crps_series`: Day-by-day running mean CRPS for all configured models + `premarket_flat`.
 - `history`: Newest-first session rows powering both the history table and the interactive daily error-bar chart selector.
 
 ---
@@ -118,17 +118,21 @@ All main X posts use plain words only (**no `CRPS`, `σ`, `sigma`, `p↑`, `20d 
 ### Morning Pre-Market Draft (`drafts/YYYY-MM-DD-morning.txt`, <= 280 chars)
 ```text
 NextClose · Day 10 ☀️
-Where will the S&P 500 close today? 4 AIs called it before the bell:
+Where will the S&P 500 close today? 8 AIs called it before the bell:
 
-Gemini: -0.5% (range -1.7 to +0.7)
-GPT: -0.4% (range -1.2 to +0.5)
-Grok: -0.4% (range -1.6 to +0.8)
-Claude: +0.1% (range -1.1 to +1.3)
+Gemini: -0.5%
+GPT: -0.4%
+Grok: -0.4%
+Claude: +0.1%
+DeepSeek: +0.2%
+Kimi: -0.1%
+GLM: +0.3%
+Meta: +0.1%
 Pre-market: -0.2%
 
 Not financial advice
 ```
-Attach **`drafts/YYYY-MM-DD-morning-chart.png`** (1200×675 px, 150 DPI): 4 colored `[mu - sigma, mu + sigma]` range bars with point-estimate dots + vertical dashed `Pre-market` marker.
+Attach **`drafts/YYYY-MM-DD-morning-chart.png`** (1200×675 px, 150 DPI): 8 colored `[mu - sigma, mu + sigma]` range bars with point-estimate dots + vertical dashed `Pre-market` marker.
 
 ### Morning Self-Reply (`drafts/YYYY-MM-DD-morning-reply.txt`)
 ```text
@@ -169,4 +173,4 @@ Overall (accuracy + honest ranges):
 📏 Landed inside its range: GPT 4/5 days
 😮 Call of the week: Claude, "[reason]"
 ```
-Attach **`drafts/week-NN-cumulative.png`** (1200×675 px, 150 DPI): ranked horizontal bar comparison of all 4 models vs. `"Pre-market holds flat"` baseline with plain-English average miss & in-range callouts.
+Attach **`drafts/week-NN-cumulative.png`** (1200×675 px, 150 DPI): ranked horizontal bar comparison of all configured models vs. `"Pre-market holds flat"` baseline with plain-English average miss & in-range callouts.

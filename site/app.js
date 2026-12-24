@@ -1,679 +1,676 @@
-(function () {
-  "use strict";
+"use strict";
 
-  const DATA_URL = "./data/scoreboard.json";
-  const SLOT_ORDER = ["gemini", "gpt", "grok", "claude"];
-  const TARGET_COV = 0.682689;
+const $ = (id) => document.getElementById(id);
+const catalog = [
+  ["gpt", "GPT", "openai", "#089d80"],
+  ["claude", "Claude", "claude-color", "#dc7652"],
+  ["gemini", "Gemini", "gemini-color", "#4285ed"],
+  ["grok", "Grok", "grok", "#42485a"],
+  ["deepseek", "DeepSeek", "deepseek-color", "#3665dd"],
+  ["kimi", "Kimi", "kimi-color", "#158ba2"],
+  ["glm", "GLM", "zai", "#9f507d"],
+  ["meta", "Meta", "meta-color", "#006ed4"],
+  ["baseline", "Baseline", "baseline", "#7954b9"],
+];
+let forecasters = catalog;
+let roster = new Map();
+const modelNames = new Map([
+  ["deepseek/deepseek-v4-pro-0813", "DeepSeek V4 Pro"],
+  ["moonshotai/kimi-k3.1-pro", "Kimi K3.1 Pro"],
+  ["z-ai/glm-5.4", "GLM 5.4"],
+  ["meta/muse-wonder", "Meta Muse Wonder"],
 
-  let currentData = null;
-  let currentSort = "crps";
-  let selectedTradeDate = null;
+  ["openai/gpt-6.3-astra", "GPT-6.3 Astra"],
+  ["anthropic/claude-opus-5.6", "Claude Opus 5.6"],
+  ["google/gemini-4-carbon", "Gemini 4 Carbon"],
+  ["openai/gpt-6.2-sol", "GPT-6.2 Sol"],
+  ["anthropic/claude-sonnet-5.6", "Claude Sonnet 5.6"],
+  ["google/gemini-helium", "Gemini Helium"],
+  ["x-ai/grok-4.7", "Grok 4.7"],
+]);
 
-  function $(id) {
-    return document.getElementById(id);
+// Read the selected day's model ID so older forecasts keep their original names.
+function modelLabel(prediction, fallback) {
+  const id = prediction.model_id;
+  const label = document.createElement("span");
+  label.textContent = modelNames.get(id) || id || fallback;
+  return label.innerHTML;
+}
+
+const usd = (n) => (Number.isFinite(n) ? "$" + n.toFixed(2) : "—");
+const pct = (n) => (Number.isFinite(n) ? (n > 0 ? "+" : "") + n.toFixed(2) + "%" : "—");
+const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "");
+const dateText = (d, year = false) =>
+  new Date(d + "T12:00:00").toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: year ? "numeric" : undefined,
+  });
+const clock = (m) => Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
+const icon = (file) => `<img src="icons/${file}.svg" alt="">`;
+let feed = { daily: [], intraday: [], halfDays: [], stale: [] };
+let historyRows = [],
+  days = [],
+  selected = null,
+  selectedLineup = null,
+  span = "1D",
+  focused = null,
+  limit = 10;
+let row, closeMinute, points, prior, quote, usingDaily;
+let loading = false;
+
+function baselineReason(record) {
+  let assumption = "The baseline assumes SPY keeps its 9:10 a.m. pre-market move through the close.";
+  if (record.premarket_source === "historical_open_gap_proxy") {
+    assumption = "This replay uses the opening gap as a proxy for the pre-market move. The baseline assumes SPY closes at its opening price.";
+  } else if (record.premarket_source === "unavailable_flat_fallback") {
+    assumption = "Pre-market data was unavailable, so the baseline uses the previous close.";
+  } else if (record.premarket_source === "yfinance:ES=F_fallback") {
+    assumption = "The baseline assumes SPY closes with the morning percentage move in S&P 500 futures.";
   }
+  const volatility = record.premarket_flat_baseline.sigma_source === "vix_1d_implied"
+    ? "one day of volatility implied by the VIX"
+    : "recent daily volatility";
+  return assumption + " The range uses " + volatility + ".";
+}
 
-  function escapeHtml(value) {
-    return String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
+function forecast(record, id) {
+  const p = id === "baseline" ? record?.premarket_flat_baseline : record?.predictions?.[id];
+  if (!record?.prior_spy_close || !Number.isFinite(p?.mu_pct) || !Number.isFinite(p?.sigma_pct)) return null;
+  const scale = record.prior_spy_close / 100;
+  const price = scale * (100 + p.mu_pct);
+  const width = scale * p.sigma_pct;
+  return { ...p, price, low: price - width, high: price + width };
+}
 
-  function fmtPct(ratio, digits = 1) {
-    if (ratio === null || ratio === undefined || Number.isNaN(Number(ratio))) {
-      return "—";
+async function read(url) {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error(url);
+  return response.json();
+}
+
+async function refresh() {
+  if (loading) return;
+  loading = true;
+  $("refresh").disabled = true;
+  try {
+    const [data, scores, archived] = await Promise.allSettled([
+      read("/api/market"),
+      read("data/scoreboard.json"),
+      read("/api/replays").then((rows) => rows.length ? rows : read("data/replays.json"))
+        .catch(() => read("data/replays.json")),
+    ]);
+    if (data.value) feed = data.value;
+    else feed.stale = ["daily", "intraday"];
+    if (scores.value?.models) roster = new Map(scores.value.models.map(m => [m.id, m]));
+    // Keep live and archived scores separate even when dates overlap.
+    const records = new Map();
+    const live = (scores.value?.history || []).map((r) => ({ ...r, mode: r.mode || scores.value.mode }));
+    for (const r of [...live, ...(archived.value || []).slice().reverse()]) {
+      if (r.lineup === "Original") continue;
+      const key = r.trade_date + lineupKey(r);
+      if (!records.has(key)) records.set(key, r);
     }
-    return `${(Number(ratio) * 100).toFixed(digits)}%`;
-  }
-
-  function fmtSignedPct(val, digits = 2) {
-    if (val === null || val === undefined || Number.isNaN(Number(val))) {
-      return "—";
+    if (scores.value || archived.value) {
+      historyRows = [...records.values()].sort((a, b) => b.trade_date.localeCompare(a.trade_date));
     }
-    const n = Number(val);
-    const sign = n > 0 ? "+" : "";
-    return `${sign}${n.toFixed(digits)}%`;
+    days = [
+      ...new Set([feed.day, ...historyRows.map((r) => r.trade_date), ...feed.daily.map((r) => r[0])]),
+    ]
+      .filter(Boolean)
+      .sort()
+      .reverse();
+    $("date").replaceChildren(...days.map((d) => new Option(dateText(d, true), d)));
+    $("status").textContent = feed.status || "Price feed offline";
+    $("status").classList.toggle("open", ["Market open", "Pre-market"].includes(feed.status));
+    if (selected && !days.includes(selected)) selected = null;
+    render();
+    renderHistory();
+  } finally {
+    loading = false;
+    $("refresh").disabled = false;
   }
+}
 
-  function fmtNum(val, digits = 3) {
-    if (val === null || val === undefined || Number.isNaN(Number(val))) {
-      return "—";
-    }
-    return Number(val).toFixed(digits);
+function selectDay(d, lineup = selectedLineup) {
+  selectedLineup = lineup;
+  selected = d === days[0] ? null : d;
+  focused = null;
+  span = "1D";
+  render();
+  renderHistory();
+}
+
+function render() {
+  const day = selected || days[0];
+  $("date").value = day;
+  $("prev").disabled = !day || days.indexOf(day) >= days.length - 1;
+  $("next").disabled = !day || days.indexOf(day) <= 0;
+  const matches = historyRows.filter((r) => r.trade_date === day);
+  row = (selected && matches.find(r => lineupKey(r) === selectedLineup)) ||
+    matches.find(r => r.mode === "live") || matches[0];
+  forecasters = catalog.filter(([id]) => id === "baseline" ||
+    (row ? row.predictions?.[id] : roster.has(id)));
+  closeMinute = row?.market_session === "half_day_1300_et" || feed.halfDays.includes(day) ? 780 : 960;
+  const settled = row?.actual_close;
+  // Express past bars in the selected session's dollars. Only use the
+  // adjustment factor, never the eventual close, to scale intraday trades.
+  const raw = feed.daily.filter(([d]) => d <= day);
+  const last = raw.at(-1);
+  const anchor = last?.[0] === day && settled != null ? settled : last?.[1];
+  const scale = last?.[2] ? anchor / last[2] : 1;
+  const factors = new Map(raw.map(([d, price, adj]) => [d, adj ? (adj / price) * scale : 1]));
+  const daily = raw.map(([d, price, adj]) => [d, adj ? adj * scale : price]);
+  const intraday = feed.intraday.map(([d, m, p]) => [d, m, p * (factors.get(d) || 1)]);
+  const intra = intraday.filter(([d]) => d === day);
+  prior = row?.prior_spy_close ?? daily.filter(([d]) => d < day).at(-1)?.[1];
+  const final =
+    day && feed.day && (day < feed.day || (day === feed.day && feed.status === "Market closed"));
+  const dailyPrice = daily.at(-1)?.[0] === day ? daily.at(-1)[1] : null;
+  quote = settled ?? (final ? dailyPrice : null) ?? intra.at(-1)?.[2] ?? dailyPrice;
+  usingDaily = span !== "1D" && span !== "5D";
+  if (span === "1D") {
+    points = intra.map(([, m, p]) => [m, p, clock(m)]);
+    if (final && quote != null && intra.length) points.push([closeMinute, quote, clock(closeMinute)]);
+  } else if (span === "5D") {
+    const sessions = [...new Set([...daily.map(([d]) => d), day])].slice(-5);
+    points = intraday
+      .filter(([d, m]) => sessions.includes(d) && (m >= 570 || d === day))
+      .map(([d, m, p], i) => [i, p, dateText(d) + " · " + clock(m), d]);
+    if (new Set(points.map((p) => p[3])).size < sessions.length) usingDaily = true;
   }
-
-  function fmtSignedNum(val, digits = 3) {
-    if (val === null || val === undefined || Number.isNaN(Number(val))) {
-      return "—";
-    }
-    const n = Number(val);
-    const sign = n > 0 ? "+" : "";
-    return `${sign}${n.toFixed(digits)}`;
+  if (usingDaily && day) {
+    const start = new Date(day + "T12:00:00Z");
+    const dayNumber = start.getUTCDate();
+    start.setUTCMonth(start.getUTCMonth() - (span === "1Y" ? 12 : parseInt(span)), 1);
+    const monthEnd = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0));
+    start.setUTCDate(Math.min(dayNumber, monthEnd.getUTCDate()));
+    const slice =
+      span === "5D" ? daily.slice(-5) : daily.filter(([d]) => d > start.toISOString().slice(0, 10));
+    points = slice.map(([d, p], i) => [i, p, dateText(d), d]);
+    if (quote != null && points.at(-1)?.[3] !== day)
+      points.push([points.length, quote, dateText(day), day]);
   }
+  if (!day) points = [];
+  if (span !== "1D" && !quote && points.length) {
+    // Avoid attributing the prior session's quote to a pending trading day.
+    $("price").title = "Waiting for this session’s first trade";
+  } else $("price").title = "";
+  if (span !== "1D" && quote != null && points.at(-1)?.[3] === day) points.at(-1)[1] = quote;
+  for (const b of $("windows").children) b.setAttribute("aria-pressed", b.textContent === span);
+  $("price").textContent = usd(quote);
+  const base = span === "1D" ? prior : points[0]?.[1];
+  $("change").textContent =
+    base && quote != null
+      ? `${quote >= base ? "+" : "−"}${usd(Math.abs(quote - base))} (${pct(100 * (quote / base - 1))})`
+      : "";
+  $("change").className = tone(quote - base);
+  const source = [];
+  if (settled != null) source.push("Adjusted close");
+  else if (final && quote != null) source.push("Market close");
+  else if (intra.length) source.push("As of " + clock(intra.at(-1)[1]) + " ET");
+  if (points.length) source.push("Yahoo Finance", usingDaily ? "Daily" : "5 min");
+  if (!final && points.length) source.push("May be delayed");
+  if (span === "1D" && !points.length && forecasters.some(([id]) => forecast(row, id))) source.push("No intraday bars");
+  if (feed.stale.length) source.push("Feed unavailable or stale");
+  $("source").textContent = source.join(" · ") || "Waiting for prices";
+  $("proxy-note").hidden = row?.premarket_source !== "historical_open_gap_proxy";
+  $("mode").classList.toggle("live", row?.mode === "live");
+  $("mode").textContent = { live:"9:10 ET", replay: "Replay", mock: "Mock", mixed: "Mixed" }[row?.mode] || "";
+  $("forecast-title").textContent = row?.mode === "replay" ? "Closing forecasts" : "Pre-market forecasts";
+  document.querySelector(".explain").textContent = row ? "±1σ range · ~68%" : "";
+  renderAgents();
+  draw();
+}
 
-  function sortModels(models, sortBy) {
-    const copy = [...models];
-    copy.sort((a, b) => {
-      if (sortBy === "mae") {
-        const av = a.mae_pct ?? 999;
-        const bv = b.mae_pct ?? 999;
-        if (av !== bv) return av - bv;
-        return (a.mean_crps ?? 999) - (b.mean_crps ?? 999);
-      }
-      if (sortBy === "coverage") {
-        const av = a.coverage_1sigma != null ? Math.abs(a.coverage_1sigma - TARGET_COV) : 999;
-        const bv = b.coverage_1sigma != null ? Math.abs(b.coverage_1sigma - TARGET_COV) : 999;
-        if (av !== bv) return av - bv;
-        return (a.mean_crps ?? 999) - (b.mean_crps ?? 999);
-      }
-      if (sortBy === "hit_rate") {
-        const av = a.directional_hit_rate ?? -1;
-        const bv = b.directional_hit_rate ?? -1;
-        if (av !== bv) return bv - av;
-        return (a.mean_crps ?? 999) - (b.mean_crps ?? 999);
-      }
-      // Default: lowest CRPS first
-      const ac = a.mean_crps ?? 999;
-      const bc = b.mean_crps ?? 999;
-      if (ac !== bc) return ac - bc;
-      return (a.mae_pct ?? 999) - (b.mae_pct ?? 999);
-    });
-    return copy;
-  }
+function renderAgents() {
+  const available = forecasters.filter(([id]) => forecast(row, id));
+  if (!available.some(([id]) => id === focused)) focused = null;
+  // A shared scale keeps the widths and the SPY marker comparable across forecasts.
+  const bounds = available.flatMap(([id]) => {
+    const p = forecast(row, id);
+    return [p.low, p.high];
+  });
+  // Only the market marker moves. Keep the scale fixed to the morning packet.
+  const low = Math.min(...bounds),
+    high = Math.max(...bounds);
+  const position = (value) => (high === low ? 50 : (100 * (value - low)) / (high - low));
+  $("reference").textContent =
+    available.length && quote != null ? (row.actual_close != null ? "SPY close" : "SPY price") : "";
+  const waiting = !available.length && $("date").value === feed.day && roster.size > 0;
+  $("availability").hidden = !waiting;
+  $("availability").textContent = waiting ?
+    (feed.status === "Market closed" ? "No forecasts were published for this session." :
+      "Waiting for the morning forecasts. The data cutoff is 9:10 a.m. ET.") : "";
 
-  function renderHeader(data) {
-    $("disclaimer-text").textContent = data.disclaimer || "";
-    $("season-badge").textContent = data.season_name || `Season ${data.season || 1}`;
-
-    const modeBadge = $("mode-badge");
-    const mode = (data.mode || "mock").toLowerCase();
-    modeBadge.textContent = mode === "live" ? "LIVE" : mode === "mixed" ? "MIXED" : "MOCK DRY RUN";
-    modeBadge.className = `mode-badge ${mode === "live" ? "live" : "mock"}`;
-
-    const dayNum = data.latest?.day_number ?? data.summary?.total_days ?? 0;
-    $("day-badge").textContent = dayNum > 0 ? `Day ${dayNum}` : "Pre-Season";
-    $("meta-ticker").textContent = `${data.benchmark_ticker || "SPY"} Close-to-Close %`;
-    $("meta-loop").textContent = `${data.morning_cutoff_et || "09:10"} → ${data.evening_settle_et || "16:15"} ET`;
-    $("meta-updated").textContent = (data.generated_at_utc || "—").replace("T", " ").replace("Z", " UTC");
-  }
-
-  function renderKpis(data) {
-    const summary = data.summary || {};
-    $("kpi-settled").textContent = String(summary.settled_days ?? 0);
-    $("kpi-settled-sub").textContent =
-      `${summary.pending_days ?? 0} pending · avg |SPY| ${summary.mean_abs_spy_move_pct != null ? `${Number(summary.mean_abs_spy_move_pct).toFixed(2)}%` : "—"}`;
-
-    const leader = (data.models || [])[0];
-    if (leader && leader.mean_crps != null) {
-      $("kpi-leader").textContent = leader.display_name;
-      $("kpi-leader-sub").textContent = `CRPS ${fmtNum(leader.mean_crps)} · CRPSS ${fmtSignedNum(leader.crpss)}`;
-    } else if (leader) {
-      $("kpi-leader").textContent = leader.display_name;
-      $("kpi-leader-sub").textContent = "Awaiting first close";
-    } else {
-      $("kpi-leader").textContent = "—";
-      $("kpi-leader-sub").textContent = "No models yet";
-    }
-
-    const pmFlat = (data.baselines || []).find((b) => b.id === "premarket_flat");
-    if (pmFlat && pmFlat.mean_crps != null) {
-      $("kpi-baseline").textContent = `CRPS ${fmtNum(pmFlat.mean_crps)}`;
-      $("kpi-baseline-sub").textContent = `MAE ${fmtNum(pmFlat.mae_pct, 2)}% · Cov ${fmtPct(pmFlat.coverage_1sigma)}`;
-    } else {
-      $("kpi-baseline").textContent = "—";
-      $("kpi-baseline-sub").textContent = "Awaiting settled sessions";
-    }
-
-    $("kpi-coverage").textContent = fmtPct(summary.avg_model_coverage_1sigma);
-    $("kpi-coverage-sub").textContent = "Gaussian ±1σ target: 68.3%";
-  }
-
-  function initErrorBarSelector(data) {
-    const select = $("errorbar-day-select");
-    const history = data.history || [];
-    if (!history.length) {
-      select.innerHTML = '<option value="">No sessions</option>';
-      select.disabled = true;
-      selectedTradeDate = null;
-      return;
-    }
-
-    select.disabled = false;
-    // Prefer newest settled session by default so actual SPY marker is visible right away
-    const firstSettled = history.find((h) => h.status === "SETTLED");
-    selectedTradeDate = (firstSettled || history[0]).trade_date;
-
-    select.innerHTML = history
-      .map((h) => {
-        const tag =
-          h.status === "SETTLED"
-            ? `SPY ${fmtSignedPct(h.actual_pct_change, 2)}`
-            : "PENDING";
-        return `<option value="${escapeHtml(h.trade_date)}">Day ${escapeHtml(h.day_number)} · ${escapeHtml(h.trade_date)} (${tag})</option>`;
+  const activeSlot = document.activeElement?.dataset.slot;
+  $("agents").innerHTML =
+    available
+      .map(([id, name, file, color]) => {
+        const p = forecast(row, id);
+        return `<button class="agent" style="--accent:${color}" data-slot="${id}" title="±1σ: ${usd(p.low)} – ${usd(p.high)}" aria-pressed="${id === focused}">
+      <span class="agent-name">${icon(file)}<span>${modelLabel(p, name)}</span></span>
+      <span class="estimate"><b>${usd(p.price)}</b><span class="delta ${tone(p.mu_pct)}">${pct(p.mu_pct)}</span></span>
+      <span class="range" aria-hidden="true">
+        <span style="left:${position(p.low)}%;right:${100 - position(p.high)}%"></span>
+        ${quote == null ? "" : `<i class="${quote < low ? "below" : quote > high ? "above" : ""}" style="left:${Math.min(100,Math.max(0,position(quote)))}%"></i>`}
+      </span>
+      </button>`;
       })
-      .join("");
-    select.value = selectedTradeDate;
-    select.onchange = () => {
-      selectedTradeDate = select.value;
-      renderErrorBarChart(currentData);
-    };
+      .join("") || "<p>No forecasts recorded for this session.</p>";
+  if (waiting) {
+    $("agents").innerHTML = forecasters.filter(([id]) => roster.has(id)).map(([id,name,file]) =>
+      `<div class="roster-item">${icon(file)}${modelLabel(roster.get(id),name)}</div>`).join("");
   }
-
-  function renderErrorBarChart(data) {
-    const container = $("errorbar-container");
-    const subtitle = $("errorbar-subtitle");
-    const history = data.history || [];
-    const row = history.find((h) => h.trade_date === selectedTradeDate) || history[0];
-
-    if (!row) {
-      container.innerHTML = '<div class="empty-cell">Run the pipeline to render daily error bars.</div>';
-      return;
-    }
-
-    const isSettled = row.status === "SETTLED" && row.actual_pct_change != null;
-    const pmPct = Number(row.premarket_pct ?? 0);
-    const actualPct = isSettled ? Number(row.actual_pct_change) : null;
-    const vix1d = row.vix_1d_implied_pct != null ? `VIX/√252 ±${Number(row.vix_1d_implied_pct).toFixed(2)}%` : null;
-    const vol20 = row.trailing_20d_vol_pct != null ? `20d Vol ${Number(row.trailing_20d_vol_pct).toFixed(2)}%` : (row.realized_vol_20d_pct != null ? `20d Vol ${Number(row.realized_vol_20d_pct).toFixed(2)}%` : "—");
-    const volBanner = vix1d ? `${vix1d} · ${vol20}` : vol20;
-    const sessionTag = row.market_session === "half_day_1300_et" ? " · Half-Day (13:00 ET)" : "";
-
-    subtitle.textContent = isSettled
-      ? `Day ${row.day_number} (${row.trade_date}${sessionTag}) · Pre-market ${fmtSignedPct(pmPct)} · Realized SPY Close-to-Close ${fmtSignedPct(actualPct)} · ${volBanner}`
-      : `Day ${row.day_number} (${row.trade_date}${sessionTag}) · Pre-market ${fmtSignedPct(pmPct)} (cutoff ${row.cutoff_et || "09:10 ET"}) · ${volBanner} · Awaiting close`;
-
-    const entries = [];
-    for (const sid of SLOT_ORDER) {
-      const p = row.predictions?.[sid];
-      if (!p) continue;
-      entries.push({
-        label: p.display_name || sid,
-        sublabel: p.model_id || "",
-        color: p.color || "#38bdf8",
-        mu: Number(p.mu_pct),
-        sigma: Number(p.sigma_pct),
-        crps: p.crps,
-        in1s: p.in_1sigma,
-        isBaseline: false,
-      });
-    }
-
-    if (row.premarket_flat_baseline) {
-      const b = row.premarket_flat_baseline;
-      const bSub = b.sigma_source === "vix_1d_implied"
-        ? `baseline (VIX/√252 ±${Number(b.sigma_pct).toFixed(2)}%)`
-        : `baseline (20d vol ±${Number(b.sigma_pct).toFixed(2)}%)`;
-      entries.push({
-        label: "Pre-market flat",
-        sublabel: bSub,
-        color: "#94a3b8",
-        mu: Number(b.mu_pct),
-        sigma: Number(b.sigma_pct),
-        crps: b.crps,
-        in1s: b.in_1sigma,
-        isBaseline: true,
-      });
-    }
-
-    if (!entries.length) {
-      container.innerHTML = '<div class="empty-cell">No forecast entries for this session.</div>';
-      return;
-    }
-
-    const extrema = [0, pmPct];
-    entries.forEach((e) => {
-      extrema.push(e.mu - e.sigma, e.mu + e.sigma);
-    });
-    if (actualPct !== null) extrema.push(actualPct);
-
-    const rawMin = Math.min(...extrema);
-    const rawMax = Math.max(...extrema);
-    const span = Math.max(1.2, rawMax - rawMin);
-    const pad = span * 0.14;
-    let xMin = Math.floor((rawMin - pad) * 4) / 4;
-    let xMax = Math.ceil((rawMax + pad) * 4) / 4;
-    if (xMax - xMin < 1.5) {
-      const mid = (xMin + xMax) / 2;
-      xMin = mid - 0.75;
-      xMax = mid + 0.75;
-    }
-
-    const W = 960;
-    const rowH = 56;
-    const topPad = 30;
-    const botPad = 32;
-    const H = topPad + entries.length * rowH + botPad;
-    const plotL = 200;
-    const plotR = 735;
-    const plotW = plotR - plotL;
-    const plotTop = topPad;
-    const plotBot = topPad + entries.length * rowH;
-
-    const xFor = (v) => plotL + ((v - xMin) / (xMax - xMin)) * plotW;
-
-    const steps = [0.25, 0.5, 1.0, 2.0, 5.0];
-    const step = steps.find((s) => (xMax - xMin) / s <= 9) || 5.0;
-    const firstTick = Math.ceil(xMin / step) * step;
-    let gridSvg = "";
-    for (let t = firstTick; t <= xMax + 1e-9; t += step) {
-      const tick = Math.round(t * 1000) / 1000;
-      const tx = xFor(tick);
-      const isZero = Math.abs(tick) < 1e-6;
-      gridSvg += `
-        <line x1="${tx.toFixed(1)}" y1="${plotTop}" x2="${tx.toFixed(1)}" y2="${plotBot}"
-              stroke="${isZero ? "#334155" : "#1b263b"}" stroke-width="${isZero ? 1.4 : 1}"
-              ${isZero ? 'stroke-dasharray="4 4"' : ""} />
-        <text x="${tx.toFixed(1)}" y="${plotBot + 18}" text-anchor="middle" fill="#64748b"
-              font-size="11" font-family="ui-monospace, monospace">${isZero ? "0%" : fmtSignedPct(tick, tick % 1 === 0 ? 0 : 2)}</text>
-      `;
-    }
-
-    // Pre-market dashed reference
-    const pmX = xFor(pmPct);
-    const pmSvg = `
-      <line x1="${pmX.toFixed(1)}" y1="${plotTop}" x2="${pmX.toFixed(1)}" y2="${plotBot}"
-            stroke="#64748b" stroke-width="1.4" stroke-dasharray="3 4" />
-      <text x="${pmX.toFixed(1)}" y="${plotTop - 8}" text-anchor="middle" fill="#94a3b8"
-            font-size="10.5" font-family="ui-monospace, monospace">Pre-mkt ${fmtSignedPct(pmPct)}</text>
-    `;
-
-    let rowsSvg = "";
-    entries.forEach((e, idx) => {
-      const cy = plotTop + idx * rowH + rowH / 2;
-      const loX = xFor(e.mu - e.sigma);
-      const hiX = xFor(e.mu + e.sigma);
-      const muX = xFor(e.mu);
-
-      if (e.isBaseline) {
-        rowsSvg += `<line x1="10" y1="${(plotTop + idx * rowH).toFixed(1)}" x2="${W - 10}" y2="${(plotTop + idx * rowH).toFixed(1)}" stroke="#24314a" stroke-width="1" stroke-dasharray="3 3" />`;
-      }
-
-      const rightPrimary = `${fmtSignedPct(e.mu)} ± ${e.sigma.toFixed(2)}%`;
-      let rightSub = "Awaiting close";
-      let rightSubColor = "#64748b";
-      if (isSettled && e.crps != null) {
-        rightSub = `${e.in1s ? "IN 1σ" : "OUT"} · CRPS ${Number(e.crps).toFixed(3)}`;
-        rightSubColor = e.in1s ? "#22c55e" : "#f87171";
-      }
-
-      rowsSvg += `
-        <text x="12" y="${(cy - 3).toFixed(1)}" fill="${e.isBaseline ? "#cbd5e1" : "#e6edf7"}" font-size="13.5" font-weight="700">${escapeHtml(e.label)}</text>
-        <text x="12" y="${(cy + 13).toFixed(1)}" fill="#64748b" font-size="10.5" font-family="ui-monospace, monospace">${escapeHtml(e.sublabel)}</text>
-        <rect x="${loX.toFixed(1)}" y="${(cy - 8).toFixed(1)}" width="${Math.max(2, hiX - loX).toFixed(1)}" height="16" rx="4"
-              fill="${escapeHtml(e.color)}" fill-opacity="${e.isBaseline ? 0.22 : 0.3}" stroke="${escapeHtml(e.color)}" stroke-width="1.6" />
-        <line x1="${loX.toFixed(1)}" y1="${(cy - 10).toFixed(1)}" x2="${loX.toFixed(1)}" y2="${(cy + 10).toFixed(1)}" stroke="${escapeHtml(e.color)}" stroke-width="2" />
-        <line x1="${hiX.toFixed(1)}" y1="${(cy - 10).toFixed(1)}" x2="${hiX.toFixed(1)}" y2="${(cy + 10).toFixed(1)}" stroke="${escapeHtml(e.color)}" stroke-width="2" />
-        <circle cx="${muX.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="${escapeHtml(e.color)}" stroke="#0b101b" stroke-width="1.5" />
-        <text x="${plotR + 16}" y="${(cy - 2).toFixed(1)}" fill="#e6edf7" font-size="12.5" font-weight="600" font-family="ui-monospace, monospace">${escapeHtml(rightPrimary)}</text>
-        <text x="${plotR + 16}" y="${(cy + 14).toFixed(1)}" fill="${rightSubColor}" font-size="11" font-family="ui-monospace, monospace">${escapeHtml(rightSub)}</text>
-      `;
-    });
-
-    let actualSvg = "";
-    if (actualPct !== null) {
-      const actX = xFor(actualPct);
-      const pillX = Math.max(plotL + 46, Math.min(plotR - 46, actX));
-      actualSvg = `
-        <line x1="${actX.toFixed(1)}" y1="${plotTop - 4}" x2="${actX.toFixed(1)}" y2="${plotBot + 2}" stroke="#facc15" stroke-width="2.4" />
-        <rect x="${(pillX - 48).toFixed(1)}" y="${plotTop - 22}" width="96" height="18" rx="9" fill="#facc15" />
-        <text x="${pillX.toFixed(1)}" y="${plotTop - 9.5}" text-anchor="middle" fill="#0b101b" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace">SPY ${fmtSignedPct(actualPct)}</text>
-      `;
-    }
-
-    container.innerHTML = `
-      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily mu plus minus 1 sigma error-bar chart">
-        ${gridSvg}
-        ${pmSvg}
-        ${rowsSvg}
-        ${actualSvg}
-      </svg>
-    `;
+  if (!available.length && historyRows.length) {
+    const link = document.createElement("button");
+    const latest = historyRows[0];
+    const kind = latest.mode === "replay" ? "replay" : "forecasts";
+    link.textContent = `View ${dateText(latest.trade_date, true)} ${kind} →`;
+    link.className = "latest";
+    link.onclick = () => selectDay(latest.trade_date, lineupKey(latest));
+    (waiting ? $("availability") : $("agents").firstChild).append(link);
   }
-
-  function renderLeaderboard(data) {
-    const tbody = $("leaderboard-body");
-    const models = sortModels(data.models || [], currentSort);
-    const baselines = data.baselines || [];
-
-    if (!models.length && !baselines.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">No scoreboard entries yet.</td></tr>';
-      return;
-    }
-
-    const renderRow = (entry, idx, isBaseline, isFirstBaseline) => {
-      const rankCell = isBaseline ? "—" : String(idx + 1);
-      const crpssClass =
-        entry.crpss > 0 ? "positive" : entry.crpss < 0 ? "negative" : "";
-      const rowClasses = [
-        isBaseline ? "baseline-row" : "",
-        isFirstBaseline ? "baseline-divider" : "",
-      ]
-        .filter(Boolean)
-        .join(" ");
-
-      const subtitle = isBaseline
-        ? escapeHtml(entry.note || entry.model_id || "")
-        : escapeHtml(entry.model_id || "");
-
-      const dirCell =
-        entry.directional_hit_rate != null
-          ? `${fmtPct(entry.directional_hit_rate)} (${entry.dir_wins}-${entry.dir_losses})`
-          : "—";
-
-      return `
-        <tr class="${rowClasses}">
-          <td class="mono">${rankCell}</td>
-          <td>
-            <div class="contender-cell">
-              <span class="color-dot" style="background:${escapeHtml(entry.color || "#64748b")}"></span>
-              <div>
-                <span class="contender-name">${escapeHtml(entry.display_name)}</span>
-                <span class="kind-pill ${isBaseline ? "baseline" : "model"}">${isBaseline ? "Baseline" : "Model"}</span>
-                <span class="contender-id">${subtitle}</span>
-              </div>
-            </div>
-          </td>
-          <td class="num"><strong>${fmtNum(entry.mean_crps, 3)}</strong></td>
-          <td class="num ${crpssClass}">${fmtSignedNum(entry.crpss, 3)}</td>
-          <td class="num">${entry.mae_pct != null ? `${Number(entry.mae_pct).toFixed(2)}%` : "—"}</td>
-          <td class="num">${fmtPct(entry.coverage_1sigma)}</td>
-          <td class="num">${entry.mean_sigma_pct != null ? `±${Number(entry.mean_sigma_pct).toFixed(2)}%` : "—"}</td>
-          <td class="num">${escapeHtml(dirCell)}</td>
-        </tr>
-      `;
-    };
-
-    tbody.innerHTML = [
-      ...models.map((m, i) => renderRow(m, i, false, false)),
-      ...baselines.map((b, i) => renderRow(b, i, true, i === 0)),
-    ].join("");
+  if (activeSlot) document.querySelector(`[data-slot="${activeSlot}"]`)?.focus({ preventScroll:true });
+  $("reason").hidden = !focused;
+  if (focused) {
+    const p = forecast(row, focused);
+    const limits = document.createElement("strong");
+    limits.textContent = `±1σ range   ${usd(p.low)} – ${usd(p.high)}`;
+    $("reason").replaceChildren(limits, focused === "baseline" ? baselineReason(row) : p.reason || "");
   }
+}
 
-  function renderTrajectoryChart(data) {
-    const container = $("trajectory-container");
-    const legendEl = $("trajectory-legend");
-    const series = data.cumulative_crps_series || [];
+function toggleAgent(id) {
+  focused = focused === id ? null : id;
+  renderAgents();
+  draw();
+  document.querySelector('[data-slot="' + id + '"]')?.focus({ preventScroll: true });
+}
 
-    if (!series.length) {
-      legendEl.innerHTML = "";
-      container.innerHTML = '<div class="empty-cell">Cumulative CRPS trajectory appears once at least 1 session settles.</div>';
-      return;
-    }
+// Compare like-for-like runs. Model changes start a new set of standings.
+function lineupKey(record) {
+  return JSON.stringify([record.mode, record.prompt_version, ...catalog.map(([id]) => record.predictions?.[id]?.model_id)]);
+}
 
-    const modelById = {};
-    for (const m of data.models || []) modelById[m.id] = m;
+function scoreDay(record, methods) {
+  const values = methods.map(([id]) => forecast(record, id));
+  const settled = record.status === "SETTLED" && Number.isFinite(record.actual_pct_change);
+  const errors = values.map((p) => settled && p ? Math.abs(p.mu_pct - record.actual_pct_change) : Infinity);
+  const scores = values.map((p) => settled && Number.isFinite(p?.crps) ? p.crps : Infinity);
+  const closest = errors.map((error) => error - Math.min(...errors) < 1e-8);
+  const best = scores.map((score) => Number.isFinite(score) && score === Math.min(...scores));
+  return { record, values, closest, scores, best, complete: scores.every(Number.isFinite) };
+}
 
-    const lines = SLOT_ORDER.filter((id) => modelById[id]).map((id) => ({
-      id,
-      name: modelById[id].display_name,
-      color: modelById[id].color || "#38bdf8",
-      dashed: false,
-    }));
-    lines.push({
-      id: "premarket_flat",
-      name: "Pre-market flat",
-      color: "#94a3b8",
-      dashed: true,
-    });
-
-    legendEl.innerHTML = lines
-      .map(
-        (l) => `
-        <span class="legend-item">
-          <span class="legend-swatch ${l.dashed ? "dashed" : ""}" style="background:${escapeHtml(l.color)}"></span>
-          <span>${escapeHtml(l.name)}</span>
-        </span>`
-      )
-      .join("");
-
-    const W = 920;
-    const H = 220;
-    const padL = 52;
-    const padR = 24;
-    const padT = 18;
-    const padB = 34;
-    const plotW = W - padL - padR;
-    const plotH = H - padT - padB;
-
-    const allVals = [];
-    for (const pt of series) {
-      for (const l of lines) {
-        const v = pt.mean_crps?.[l.id];
-        if (typeof v === "number") allVals.push(v);
-      }
-    }
-    const maxY = Math.max(0.5, Math.ceil((Math.max(...allVals) * 1.15) * 10) / 10);
-    const minY = 0;
-
-    const xFor = (idx) =>
-      series.length === 1 ? padL + plotW / 2 : padL + (idx / (series.length - 1)) * plotW;
-    const yFor = (val) => padT + plotH - ((val - minY) / (maxY - minY)) * plotH;
-
-    let gridSvg = "";
-    const yTicks = 4;
-    for (let i = 0; i <= yTicks; i++) {
-      const val = (maxY * i) / yTicks;
-      const y = yFor(val);
-      gridSvg += `
-        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#1f2d45" stroke-width="1" />
-        <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="11" font-family="ui-monospace, monospace">${val.toFixed(2)}</text>
-      `;
-    }
-
-    const labelStep = Math.max(1, Math.ceil(series.length / 10));
-    let xLabelsSvg = "";
-    series.forEach((pt, idx) => {
-      if (idx % labelStep === 0 || idx === series.length - 1) {
-        xLabelsSvg += `<text x="${xFor(idx).toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#64748b" font-size="11" font-family="ui-monospace, monospace">D${escapeHtml(pt.day_number ?? idx + 1)}</text>`;
-      }
-    });
-
-    let pathsSvg = "";
-    lines.forEach((line) => {
-      const coords = [];
-      series.forEach((pt, idx) => {
-        const v = pt.mean_crps?.[line.id];
-        if (typeof v === "number") coords.push([xFor(idx), yFor(v)]);
-      });
-      if (!coords.length) return;
-      if (coords.length > 1) {
-        const d = coords
-          .map(([x, y], idx) => `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`)
-          .join(" ");
-        const dashAttr = line.dashed ? 'stroke-dasharray="6 4"' : "";
-        pathsSvg += `<path d="${d}" fill="none" stroke="${escapeHtml(line.color)}" stroke-width="${line.dashed ? 1.8 : 2.4}" ${dashAttr} stroke-linecap="round" stroke-linejoin="round" />`;
-      }
-      const [lx, ly] = coords[coords.length - 1];
-      pathsSvg += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3.5" fill="${escapeHtml(line.color)}" />`;
-    });
-
-    container.innerHTML = `
-      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative mean CRPS chart">
-        ${gridSvg}
-        ${xLabelsSvg}
-        ${pathsSvg}
-      </svg>
-    `;
+function renderStandings(results, methods) {
+  const settled = results.filter((d) => d.complete);
+  const n = settled.length;
+  if (!n) {
+    $("standings").replaceChildren();
+    return;
   }
+  const wins = methods.map((_, i) => settled.filter((d) => d.closest[i]).length);
+  const means = methods.map((_, i) => settled.reduce((sum, d) => sum + d.scores[i], 0) / n);
+  const best = Math.min(...means);
+  const most = Math.max(...wins);
+  const cells = (items) => items.map((item) => `<td>${item}</td>`).join("");
+  $("standings").innerHTML =
+    '<tr><th scope="row" colspan="2">Closest days ↑</th>' +
+    cells(wins.map((v) => `<span class="${v === most ? "closest" : ""}">${v}/${n}</span>`)) +
+    '</tr><tr><th scope="row" colspan="2"><button class="crps-help" aria-describedby="crps-tip">Mean CRPS ↓</button></th>' +
+    cells(means.map((v) => `<span ${Math.abs(v-best)<1e-12 ? 'class="best" title="Best overall forecast"' : ""}>${v.toFixed(4)}</span>`)) +
+    "</tr>";
+}
 
-  function renderLatest(data) {
-    const latest = data.latest;
-    const grid = $("latest-predictions-grid");
-    const copyBtn = $("copy-sha-btn");
-
-    if (!latest) {
-      $("latest-subtitle").textContent = "No predictions recorded yet.";
-      $("latest-sha").textContent = "—";
-      copyBtn.disabled = true;
-      grid.innerHTML = '<div class="empty-cell">Run the pipeline to generate pre-market forecasts.</div>';
-      return;
-    }
-
-    const pmMove = fmtSignedPct(latest.premarket_pct, 2);
-    const vix1d = latest.vix_1d_implied_pct != null ? `VIX/√252 ±${Number(latest.vix_1d_implied_pct).toFixed(2)}%` : null;
-    const vol20 = latest.realized_vol_20d_pct != null ? `20d Vol ${Number(latest.realized_vol_20d_pct).toFixed(2)}%` : "—";
-    const volText = vix1d ? `${vix1d} · ${vol20}` : vol20;
-    const halfTag = latest.market_session === "half_day_1300_et" ? " · Half-Day (13:00 ET)" : "";
-    $("latest-subtitle").textContent =
-      `Day ${latest.day_number} · ${latest.trade_date}${halfTag} (cutoff ${latest.cutoff_et || "09:10 ET"}) · Pre-market SPY ${pmMove} · ${volText} · ${latest.status}`;
-
-    const fullSha = latest.packet_sha256 || "";
-    $("latest-sha").textContent = fullSha ? `${fullSha.slice(0, 14)}…` : "—";
-    $("latest-sha").title = fullSha;
-    copyBtn.disabled = !fullSha;
-    copyBtn.onclick = async () => {
-      if (!fullSha) return;
-      try {
-        await navigator.clipboard.writeText(fullSha);
-        copyBtn.textContent = "Copied";
-        setTimeout(() => {
-          copyBtn.textContent = "Copy";
-        }, 1500);
-      } catch (_) {
-        copyBtn.textContent = "SHA in tooltip";
-      }
-    };
-
-    const preds = latest.predictions || [];
-    grid.innerHTML = preds
-      .map((p) => {
-        const dir = (p.implied_direction || "FLAT").toLowerCase();
-        const badgeLabel =
-          dir === "up" ? "▲ UP" : dir === "down" ? "▼ DOWN" : "• FLAT";
-        const pUpPct = Math.round(Number(p.implied_p_up ?? 0.5) * 100);
-        const barFill = dir === "down" ? "down" : "up";
-        const band = `${fmtSignedPct(p.mu_pct, 2)} ± ${Number(p.sigma_pct).toFixed(2)}%`;
-
-        return `
-          <article class="pred-card" style="border-top-color:${escapeHtml(p.color || "#38bdf8")}">
-            <div class="pred-card-head">
-              <div>
-                <div class="pred-model-name">${escapeHtml(p.display_name)}</div>
-                <span class="pred-model-id">${escapeHtml(p.model_id)}</span>
-              </div>
-              <span class="dir-badge ${dir}">${badgeLabel}</span>
-            </div>
-            <div class="band-headline">${escapeHtml(band)}</div>
-            <div>
-              <div class="conf-row">
-                <span>Implied p(UP) <strong class="mono">${pUpPct}%</strong></span>
-                <span class="mono">${p.crps != null ? `CRPS ${Number(p.crps).toFixed(3)}` : "±1σ (~68.3%)"}</span>
-              </div>
-              <div class="conf-bar-track">
-                <div class="conf-bar-fill ${barFill}" style="width:${Math.min(100, Math.max(0, pUpPct))}%"></div>
-              </div>
-            </div>
-            <p class="pred-reason">${escapeHtml(p.reason)}</p>
-          </article>
-        `;
-      })
-      .join("");
+function renderHistory() {
+  hideDefinition();
+  const price = $("unit").value === "price";
+  const priceCell = (n) => Number.isFinite(n) ? `<span class="currency">$</span>${n.toFixed(2)}` : "—";
+  const groups = new Map();
+  for (const r of historyRows) {
+    const key = lineupKey(r);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
   }
+  const options = Array.from(groups, ([key, records]) => {
+    const latest = records[0];
+    const type = { mock:"Mock", replay:"Replay", mixed:"Mixed", live:"Pre-market" }[latest.mode] || "History";
+    const model = latest.predictions?.gpt?.model_id;
+    const version = latest.lineup || (latest.mode === "live" ? "Flagships" : "") || modelNames.get(model) || model || dateText(latest.trade_date, true);
+    const prompt = latest.prompt_version?.match(/v[0-9.]+/)?.[0];
+    return new Option([type, version, prompt].filter(Boolean).join(" · "), key);
+  });
+  const picker = $("lineup");
+  picker.replaceChildren(...options);
+  picker.hidden = groups.size < 2;
+  if (row) picker.value = lineupKey(row);
+  const records = groups.get(picker.value) || [];
+  const methods = catalog.filter(([id]) => id === "baseline" || records[0]?.predictions?.[id]);
+  const results = records.map(record => scoreDay(record, methods));
+  document.querySelector("table").classList.toggle("wide", methods.length > 5);
+  $("replay-note").hidden = results[0]?.record.premarket_source !== "historical_open_gap_proxy";
+  renderStandings(results, methods);
+  $("columns").innerHTML =
+    "<tr><th>Date</th><th>SPY<span class=full> close</span></th>" +
+    methods.map(([,name,file]) =>
+      `<th aria-label="${name}"><span>${icon(file)}<span class="model">${name}</span></span></th>`
+    ).join("") + "</tr>";
+  $("rows").innerHTML =
+    results.slice(0, limit).map(({ record:r, values, scores, best, closest }) => {
+      const actual = price ? r.actual_close : r.actual_pct_change;
+      const mode = { mock: "Mock", replay: "Replay", mixed: "Mixed" }[r.mode];
+      const label = dateText(r.trade_date, r.trade_date.slice(0, 4) !== days[0]?.slice(0, 4));
+      const scored = scores.some(Number.isFinite);
+      return (
+        `<tr><td><button data-day="${r.trade_date}"${r === row ? ' aria-current="date"' : ""}>${label}</button>${mode ? "<small>" + mode + "</small>" : ""}</td>
+        <td>${actual == null ? "Pending" : price ? priceCell(actual) : pct(actual)}
+        ${scored ? '<div class="daily-score"><button class="crps-help" aria-describedby="crps-tip">CRPS ↓</button></div>' : ""}</td>` +
+        values.map((p, j) => {
+          const point = price ? priceCell(p?.price) : pct(p?.mu_pct);
+          const score = Number.isFinite(scores[j]) ? scores[j].toFixed(4) : "—";
+          return `<td><span ${closest[j] ? 'class="closest" title="Closest estimate"' : ""}>${point}</span>
+            ${scored ? `<div class="daily-score"><span ${best[j] ? 'class="best" title="Lowest CRPS"' : ""}>${score}</span></div>` : ""}
+          </td>`;
+        }).join("") + "</tr>"
+      );
+    }).join("") || '<tr><td colspan="7">No recorded predictions yet.</td></tr>';
+  $("more").hidden = results.length <= limit;
+  updateTableView();
+}
 
-  function renderHistory(data) {
-    const tbody = $("history-body");
-    const rows = data.history || [];
-    if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="9" class="empty-cell">No trading sessions recorded yet.</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = rows
-      .map((row) => {
-        let actualHtml = '<span class="dir-badge pending">PENDING</span>';
-        if (row.status === "SETTLED" && row.actual_pct_change != null) {
-          const val = Number(row.actual_pct_change);
-          const cls = val > 0 ? "up" : val < 0 ? "down" : "flat";
-          const arrow = val > 0 ? "▲" : val < 0 ? "▼" : "•";
-          actualHtml = `<span class="dir-badge ${cls}">${arrow} ${fmtSignedPct(val, 2)}</span>`;
-        }
-
-        const slotCells = SLOT_ORDER.map((sid) => {
-          const p = row.predictions?.[sid];
-          if (!p) return '<td class="mono">—</td>';
-          const chipCls =
-            row.status !== "SETTLED"
-              ? "pending"
-              : p.in_1sigma
-                ? "in-band"
-                : "out-band";
-          const mark = row.status !== "SETTLED" ? "" : p.in_1sigma ? " ✓" : " ✗";
-          const tip = [
-            p.reason || "",
-            p.crps != null ? `CRPS: ${Number(p.crps).toFixed(3)}` : "",
-          ]
-            .filter(Boolean)
-            .join(" | ");
-          return `
-            <td title="${escapeHtml(tip)}">
-              <span class="call-chip ${chipCls}">${fmtSignedPct(p.mu_pct, 2)} ± ${Number(p.sigma_pct).toFixed(2)}${mark}</span>
-            </td>
-          `;
-        }).join("");
-
-        const shortSha = row.packet_sha256 ? `${row.packet_sha256.slice(0, 10)}…` : "—";
-        return `
-          <tr>
-            <td class="mono"><strong>#${escapeHtml(row.day_number ?? "—")}</strong></td>
-            <td class="mono">${escapeHtml(row.trade_date)}</td>
-            <td class="num">${fmtSignedPct(row.premarket_pct, 2)}</td>
-            <td>${actualHtml}</td>
-            ${slotCells}
-            <td class="mono" title="${escapeHtml(row.packet_sha256 || "")}">${escapeHtml(shortSha)}</td>
-          </tr>
-        `;
-      })
-      .join("");
+const tableViewport = document.querySelector(".scroll");
+function updateTableView() {
+  const overflow = tableViewport.scrollWidth > tableViewport.clientWidth + 1;
+  $("scroll-hint").hidden = !overflow;
+  if (overflow) {
+    const dateWidth = $("columns").querySelector("th").getBoundingClientRect().width;
+    tableViewport.style.setProperty("--date-width", dateWidth + "px");
   }
+}
 
-  function renderMethodology(data) {
-    const m = data.methodology;
-    if (!m) return;
-    if (m.premarket_loop) $("method-loop").textContent = m.premarket_loop;
-    if (m.continuous_output) $("method-output").textContent = m.continuous_output;
-    if (m.crps_scoring) $("method-crps").textContent = m.crps_scoring;
+// Reserve a separate column for the forecasts so nearby estimates never overlap.
+function draw() {
+  const svg = $("chart");
+  const w = svg.clientWidth,
+    h = svg.clientHeight;
+  if (!w || !h) return;
+  $("tip").hidden = true;
+  const small = w < 600,
+    top = 30,
+    bottom = h - 32,
+    edge = w - (small ? 54 : 74),
+    left = 4;
+  const models = forecasters.filter(([id]) => forecast(row, id));
+  // Compact close strip. Selecting a row isolates one full-size interval.
+  const shown = focused ? models.filter(([id]) => id === focused) : models;
+  const overlay = span === "1D" && shown.length > 0;
+  const proxy = row?.premarket_source === "historical_open_gap_proxy";
+  const baseline = forecast(row, "baseline");
+  const key = $("forecast-key");
+  key.hidden = !overlay;
+  if (overlay) {
+    const kind = proxy || row.mode === "replay" ? "Replay" :
+      row.mode === "mock" ? "Mock" : row.mode === "mixed" ? "Mixed" : "Pre-market";
+    const source = proxy ? "Opening gap proxy" :
+      row.premarket_source === "unavailable_flat_fallback" ? "Previous close" :
+      row.premarket_source === "yfinance:ES=F_fallback" ? "Futures proxy" : "Pre-market";
+    const [id, name, , color] = shown[0];
+    key.style.setProperty("--level", focused ? color : "#57687e");
+    const estimate = forecast(row, id);
+    const fullName = modelNames.get(estimate.model_id) || estimate.model_id || name;
+    key.firstElementChild.textContent = kind + (focused
+      ? " · " + fullName + " " + usd(estimate.price)
+      : " close forecasts");
+    key.lastElementChild.textContent = baseline && !focused
+      ? source + " baseline " + usd(baseline.price) : proxy || focused === "baseline" ? source : "";
   }
-
-  function bindSortButtons() {
-    document.querySelectorAll(".sort-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentSort = btn.dataset.sort || "crps";
-        document.querySelectorAll(".sort-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        if (currentData) {
-          renderLeaderboard(currentData);
-        }
-      });
+  const lane = models.length ? Math.min(w * 0.26, Math.max(60, models.length * 19)) : 0;
+  const end = edge - lane;
+  const values = points.map((p) => p[1]);
+  if (quote != null) values.push(quote);
+  if (span === "1D" && prior) values.push(prior);
+  for (const [id] of models) {
+    const p = forecast(row, id);
+    values.push(p.low, p.high);
+  }
+  const min = Math.min(...values),
+    max = Math.max(...values);
+  const mid = values.length ? (min + max) / 2 : 0;
+  const range = Math.max(0.5, (max - min) * 1.13);
+  const y = (p) => top + (bottom - top) * (0.5 + (mid - p) / range);
+  const x = (v) =>
+    left +
+    (end - left) * (span === "1D" ? (v - 240) / (closeMinute - 240) : v / Math.max(1, points.length - 1));
+  const stroke =
+    quote != null && quote < (span === "1D" ? prior : points[0]?.[1]) ? "#d1525c" : "#009b77";
+  const line = (x1, y1, x2, y2, style = "") =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e8edef" ${style}/>`;
+  const label = (x, y, t, a = "middle", extra = "") =>
+    `<text x="${x}" y="${y}" text-anchor="${a}" ${extra}>${t}</text>`;
+  let s = `<defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="${stroke}" stop-opacity=".18"/><stop offset="1" stop-color="${stroke}" stop-opacity=".006"/></linearGradient></defs>`;
+  if (span === "1D") {
+    s += `<rect x="${left}" y="${top}" width="${x(570) - left}" height="${bottom - top}" fill="#f6f8fa"/>`;
+    s += label((left + x(570)) / 2, 16, "Pre-market");
+    s += line(x(570), top, x(570), bottom, 'stroke-dasharray="4 4"');
+    const ticks = end < 126 ? [240, closeMinute] : small
+      ? [240, 570, closeMinute]
+      : [240, 390, 570, ...(closeMinute === 960 ? [720, 840] : []), closeMinute];
+    for (const t of ticks)
+      s += label(x(t), bottom + 22, clock(t), t === 240 ? "start" : t === closeMinute ? "end" : "middle");
+  } else {
+    const n = Math.min(end - left < 150 ? 2 : small ? 3 : 6, points.length);
+    const ticks =
+      span === "5D" && !small
+        ? points.filter((p, i) => p[3] !== points[i - 1]?.[3])
+        : Array.from(
+            { length: n },
+            (_, i) => points[Math.round((i * (points.length - 1)) / Math.max(1, n - 1))],
+          );
+    ticks.forEach((p, i) => {
+      s += label(
+        x(p[0]),
+        bottom + 22,
+        dateText(p[3]),
+        i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle",
+      );
     });
   }
-
-  async function init() {
-    bindSortButtons();
-    try {
-      const resp = await fetch(DATA_URL, { cache: "no-store" });
-      if (!resp.ok) {
-        throw new Error(`HTTP ${resp.status} loading ${DATA_URL}`);
-      }
-      currentData = await resp.json();
-      renderHeader(currentData);
-      renderKpis(currentData);
-      initErrorBarSelector(currentData);
-      renderErrorBarChart(currentData);
-      renderLeaderboard(currentData);
-      renderTrajectoryChart(currentData);
-      renderLatest(currentData);
-      renderHistory(currentData);
-      renderMethodology(currentData);
-    } catch (err) {
-      const banner = $("load-error");
-      banner.classList.remove("hidden");
-      banner.textContent =
-        `Unable to load scoreboard data (${err.message}). ` +
-        "Serve the site directory over HTTP (e.g., `python3 -m http.server --directory site 8765`).";
+  if (lane) {
+    s += `<rect x="${end}" y="${top}" width="${lane}" height="${bottom - top}" rx="6" fill="#f6f8fb"/>`;
+    s += label(end + lane / 2, 16, lane < 56 ? "Est." : "Forecasts");
+    if (!overlay) s += label(end + lane / 2, bottom + 22, clock(closeMinute) + " ET");
+  }
+  if (values.length) {
+    const raw = range / 5,
+      mag = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((k) => k * mag >= raw) * mag;
+    for (let t = Math.ceil((mid - range / 2) / step) * step; t <= mid + range / 2; t += step) {
+      if (quote != null && Math.abs(y(t) - y(quote)) < 19) continue;
+      s += line(left, y(t), edge, y(t)) + label(w - 8, y(t) + 4, t.toFixed(2), "end");
     }
   }
+  if (overlay) {
+    // Draw constant closing estimates from the cutoff, never a synthetic price path.
+    const start = x(proxy ? 570 : 550);
+    for (const [id, , , color] of shown) {
+      const cy = y(forecast(row, id).price);
+      const strong = focused || id === "baseline";
+      s += `<path data-level="${id}" d="M${start} ${cy}H${end}" stroke="${color}"
+        stroke-width="${strong ? 2 : 1.5}" stroke-dasharray="${strong ? "7 4" : "3 4"}"
+        opacity="${strong ? 1 : 0.72}" pointer-events="none"/>`;
+    }
+  }
+  if (points.length) {
+    const path = points
+      .map(([t, p], i) => (i ? "L" : "M") + x(t).toFixed(2) + " " + y(p).toFixed(2))
+      .join(" ");
+    const [t, p] = points.at(-1);
+    s += `<path d="${path} V${bottom} H${x(points[0][0])}Z" fill="url(#wash)"/>
+          <path d="${path}" stroke="${stroke}" stroke-width="2.2" fill="none" stroke-linejoin="round"/>
+          <circle cx="${x(t)}" cy="${y(p)}" r="5" fill="${stroke}" stroke="white" stroke-width="2"/>`;
+  } else if (!overlay) {
+    s += label((left + end) / 2, top + 30, small ? "No bars available" : "No prices for this interval");
+  }
+  if (quote != null) {
+    const cy = y(quote);
+    s += `<line x1="${left}" x2="${edge}" y1="${cy}" y2="${cy}" stroke="${stroke}" stroke-opacity=".6" stroke-dasharray="4 4"/>
+          <rect x="${edge + 2}" y="${cy - 11}" width="${w - edge - 6}" height="22" rx="5" fill="${stroke}"/>`;
+    s += label((edge + w) / 2 - 1, cy + 4, quote.toFixed(2), "middle", 'class="tag"');
+  }
+  // Let taps anywhere in a model's narrow column select it, including between dashes.
+  shown.forEach(([id], i) => {
+    const width = lane / shown.length;
+    s += `<rect data-pick="${id}" x="${end + width*i}" y="${top}" width="${width}" height="${bottom-top}" fill="transparent" cursor="pointer"/>`;
+  });
+  shown.forEach(([id, name, file, color], i) => {
+    const p = forecast(row, id),
+      cx = end + (lane * (i + 0.5)) / shown.length,
+      cy = y(p.price);
+    const r = Math.min(14, lane / (shown.length * 2.2)),
+      a = y(p.high),
+      b = y(p.low);
+    if (r < 6) {
+      s += `<g data-agent="${id}"><path d="M${cx} ${a}V${b}" stroke="${color}" stroke-width="2" opacity=".55"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"/></g>`;
+      return;
+    }
+    s += `<g data-agent="${id}" style="cursor:pointer" opacity="${focused && id !== focused ? 0.23 : 1}">
+      <title>${modelLabel(p, name)}: ${usd(p.price)} · ${usd(p.low)} – ${usd(p.high)}</title>
+      <path d="M${cx} ${a}V${b}" stroke="${color}" stroke-width="${r}" opacity=".13" stroke-linecap="round"/>
+      <path d="M${cx} ${a}V${b} M${cx - 5} ${a}h10 M${cx - 5} ${b}h10" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="white" stroke="${color}" stroke-width="1.5"/>
+      <image href="icons/${file}.svg" x="${cx - r * 0.64}" y="${cy - r * 0.64}" width="${r * 1.28}" height="${r * 1.28}"/></g>`;
+  });
+  svg.innerHTML = s + '<g id="cursor" pointer-events="none"></g>';
+  svg.setAttribute(
+    "aria-label",
+    "SPY " +
+      span +
+      " price chart, " +
+      points.length +
+      " points. " +
+      (overlay ? key.innerText + ". " : "") +
+      shown.length +
+      " forecasts with one standard deviation ranges listed below.",
+  );
+  function clear() {
+    $("cursor").replaceChildren();
+    $("tip").hidden = true;
+  }
+  svg.onpointerleave = clear;
+  svg.onpointermove = (e) => {
+    const mouse = e.clientX - svg.getBoundingClientRect().left;
+    if (lane && mouse > end && mouse < edge) {
+      clear();
+      const [id, name] = shown[Math.floor((mouse - end) * shown.length / lane)];
+      const p = forecast(row, id);
+      const tip = $("tip");
+      tip.textContent = (modelNames.get(p.model_id) || p.model_id || name) + " · " + usd(p.price);
+      tip.hidden = false;
+      tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, mouse - tip.offsetWidth / 2)) + "px";
+      tip.style.top = (y(p.price) < 55 ? y(p.price) + 14 : y(p.price) - 48) + "px";
+      return;
+    }
+    if (!points.length || mouse < x(points[0][0]) - 4 || mouse > x(points.at(-1)[0]) + 4) return clear();
+    const [t, p, time] = points.reduce((a, b) =>
+      Math.abs(x(a[0]) - mouse) < Math.abs(x(b[0]) - mouse) ? a : b,
+    );
+    $("cursor").innerHTML =
+      line(x(t), top, x(t), bottom, 'style="stroke:#83979b" stroke-dasharray="3 3"') +
+      `<circle cx="${x(t)}" cy="${y(p)}" r="5" fill="${stroke}" stroke="white" stroke-width="2"/>`;
+    const tip = $("tip");
+    tip.hidden = false;
+    tip.textContent = time + "  ·  " + usd(p);
+    tip.style.left = Math.min(w - tip.offsetWidth, Math.max(0, x(t) - tip.offsetWidth / 2)) + "px";
+    tip.style.top = (y(p) < 55 ? y(p) + 14 : y(p) - 48) + "px";
+  };
+}
 
-  document.addEventListener("DOMContentLoaded", init);
-})();
+const definition = $("crps-tip");
+function hideDefinition() {
+  definition.hidden = true;
+}
+function showDefinition(button) {
+  definition.hidden = false;
+  const rect = button.getBoundingClientRect();
+  const width = definition.offsetWidth;
+  const height = definition.offsetHeight;
+  const left = Math.min(innerWidth - width - 12, Math.max(12, rect.left + (rect.width - width) / 2));
+  const top = rect.top > height + 12 ? rect.top - height - 6 : rect.bottom + 6;
+  definition.style.left = left + "px";
+  definition.style.top = top + "px";
+}
+
+// The table is regenerated on each refresh, so delegate events to the section.
+const historyPanel = document.querySelector(".history");
+for (const event of ["pointerover", "focusin", "click"]) {
+  historyPanel.addEventListener(event, (e) => {
+    const button = e.target.closest(".crps-help");
+    if (button) showDefinition(button);
+  });
+}
+for (const event of ["pointerout", "focusout"]) {
+  historyPanel.addEventListener(event, (e) => {
+    if (e.target.closest(".crps-help") && e.pointerType !== "touch") hideDefinition();
+  });
+}
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest(".crps-help")) hideDefinition();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") hideDefinition();
+});
+window.addEventListener("scroll", hideDefinition, true);
+window.addEventListener("resize", hideDefinition);
+
+$("windows").onclick = (e) => {
+  if (e.target.tagName !== "BUTTON") return;
+  span = e.target.textContent;
+  render();
+};
+$("prev").onclick = () => selectDay(days[$("date").selectedIndex + 1]);
+$("next").onclick = () => selectDay(days[$("date").selectedIndex - 1]);
+$("date").onchange = () => selectDay($("date").value);
+$("agents").onclick = (e) => {
+  const card = e.target.closest("[data-slot]");
+  if (card) toggleAgent(card.dataset.slot);
+};
+$("chart").onclick = (e) => {
+  const id = e.target.dataset.pick || e.target.closest("[data-agent]")?.dataset.agent;
+  if (id) toggleAgent(id);
+};
+$("rows").onclick = (e) => {
+  const button = e.target.closest("button[data-day]");
+  if (!button) return;
+  selectDay(button.dataset.day, $("lineup").value);
+  window.scrollTo({
+    top: 0,
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+  });
+};
+$("more").onclick = () => {
+  limit += 20;
+  renderHistory();
+};
+$("lineup").onchange = () => {
+  limit = 10;
+  const key = $("lineup").value;
+  const records = historyRows.filter((r) => lineupKey(r) === key);
+  selectDay((records.find((r) => r.trade_date === row?.trade_date) || records[0]).trade_date, key);
+};
+$("unit").onchange = renderHistory;
+$("refresh").onclick = refresh;
+new ResizeObserver(() => {
+  if ($("columns").firstChild) updateTableView();
+}).observe(tableViewport);
+new ResizeObserver(() => {
+  if (points) draw();
+}).observe($("plot"));
+refresh();
+setInterval(() => {
+  if (!document.hidden) refresh();
+}, 60000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refresh();
+});

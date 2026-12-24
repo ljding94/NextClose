@@ -235,8 +235,8 @@ class MockAdapter(ModelAdapter):
         up_tpl, down_tpl = self._STYLES.get(
             slot.slot,
             (
-                "Pre-market SPY {pm:+.2f}% and {vol:.2f}% 20d vol lean modestly higher.",
-                "Pre-market SPY {pm:+.2f}% and {vol:.2f}% 20d vol lean modestly lower.",
+                "Pre-market SPY {pm:+.2f}% and {vol:.2f}% recent volatility lean modestly higher.",
+                "Pre-market SPY {pm:+.2f}% and {vol:.2f}% recent volatility lean modestly lower.",
             ),
         )
         template = up_tpl if mu_pct >= 0 else down_tpl

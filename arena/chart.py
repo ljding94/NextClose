@@ -308,7 +308,7 @@ def _render_daily_png(
         footer = "Actual SPY close vs. 9:10 AM ET AI forecast ranges  ·  Not financial advice"
     else:
         title = f"NextClose · Day {day_num}"
-        subtitle = f"{trade_date}  ·  4 AIs called the S&P 500 close before the 9:30 AM ET bell"
+        subtitle = f"{trade_date}  ·  {len(rows)} AIs called the S&P 500 close before the 9:30 AM ET bell"
         footer = "Expected SPY close-to-close %  ·  Bars show each AI's expected range  ·  Not financial advice"
 
     fig.text(0.04, 0.915, title, color=TEXT_PRIMARY, fontsize=18.5, fontweight="bold", ha="left", va="top")
@@ -508,7 +508,7 @@ def write_ab_crps_comparison_png(
 
     # Sort models by With-News CRPS ascending (best first)
     order = sorted(
-        [sid for sid in ("gemini", "gpt", "grok", "claude") if sid in no_by_id and sid in yes_by_id],
+        [sid for sid in no_by_id if sid in yes_by_id],
         key=lambda sid: (
             yes_by_id[sid]["mean_crps"] if yes_by_id[sid]["mean_crps"] is not None else 999.0,
             no_by_id[sid]["mean_crps"] if no_by_id[sid]["mean_crps"] is not None else 999.0,

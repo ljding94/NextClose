@@ -1,6 +1,6 @@
 # NextClose (Season 1)
 
-**NextClose** (`nextclose.ljding.com`) is a strictly fair, no-web-search blind pre-market daily prediction benchmark. Every trading morning at **9:10 AM ET** (after 8:30 AM ET macro releases and before the 9:30 AM ET open), four frontier AI models (**Gemini**, **GPT**, **Grok**, **Claude**) receive the **exact same frozen pre-market data packet** (verified by canonical JSON SHA-256 and strict RSS `published_utc <= cutoff_utc` filtering) and output a continuous Gaussian forecast **`μ ± 1σ`** for today's official `SPY` Close-to-Close % change. At **4:15 PM ET**, forecasts are settled against `SPY`'s adjusted close and scored with closed-form **Gaussian CRPS**.
+**NextClose** (`nextclose.ljding.com`) is a strictly fair, no-web-search blind pre-market daily prediction benchmark. Every trading morning at **9:10 AM ET** (after 8:30 AM ET macro releases and before the 9:30 AM ET open), eight AI models (**Gemini**, **GPT**, **Grok**, **Claude**, **DeepSeek**, **Kimi**, **GLM**, **Meta**) receive the **exact same frozen pre-market data packet** (verified by canonical JSON SHA-256 and strict RSS `published_utc <= cutoff_utc` filtering) and output a continuous Gaussian forecast **`μ ± 1σ`** for today's official `SPY` Close-to-Close % change. At **4:15 PM ET**, forecasts are settled against `SPY`'s adjusted close and scored with closed-form **Gaussian CRPS**.
 
 > **Disclaimer:** NextClose is an independent experimental benchmark for research and evaluation only — **not financial advice**.
 
@@ -9,11 +9,11 @@
 ## Architecture
 
 ```text
-config/models.json          # NextClose Season 1 config + 4 pinned OpenRouter model IDs (temperature=0)
+config/models.json          # NextClose Season 1 config + 8 pinned OpenRouter model IDs (temperature=0)
 arena/
   calendar_utils.py         # NYSE trading day & holiday calendar helpers
   data_packet.py            # Pre-market 09:10 ET frozen packet + SHA-256 + hard RSS look-ahead guard
-  prompt.py                 # Single shared s1-v2-nextclose prompt (mu_pct, sigma_pct, reason) & validator
+  prompt.py                 # Single shared s1-v2.2-nextclose prompt (mu_pct, sigma_pct, reason) & validator
   adapters.py               # OpenRouterAdapter (live) & MockAdapter (offline deterministic)
   scoring.py                # Closed-form Gaussian CRPS, CRPSS, MAE, +/-1-sigma coverage, 3 baselines
   chart.py                  # Zero-dependency shareable daily error-bar SVG chart generator
@@ -44,7 +44,7 @@ pip install -r requirements.txt
 python3 -m arena.pipeline run --mock --date 2026-01-16 --seed-days 10
 ```
 
-This builds frozen pre-market packets, runs all 4 models in deterministic mock mode, settles completed trading days, updates `site/data/scoreboard.json`, and generates plain-words X drafts (`drafts/YYYY-MM-DD-morning.txt`, `drafts/YYYY-MM-DD-morning-reply.txt`, `drafts/YYYY-MM-DD-evening.txt`, `drafts/week-NN-recap.txt`) plus mobile-readable 1200×675 PNG charts (`drafts/YYYY-MM-DD-morning-chart.png`, `drafts/YYYY-MM-DD-evening-chart.png`, `drafts/week-NN-cumulative.png`).
+This builds frozen pre-market packets, runs all 8 models in deterministic mock mode, settles completed trading days, updates `site/data/scoreboard.json`, and generates plain-words X drafts (`drafts/YYYY-MM-DD-morning.txt`, `drafts/YYYY-MM-DD-morning-reply.txt`, `drafts/YYYY-MM-DD-evening.txt`, `drafts/week-NN-recap.txt`) plus mobile-readable 1200×675 PNG charts (`drafts/YYYY-MM-DD-morning-chart.png`, `drafts/YYYY-MM-DD-evening-chart.png`, `drafts/week-NN-cumulative.png`).
 
 Generate or refresh a weekly recap on demand:
 
@@ -55,9 +55,21 @@ python3 -m arena.pipeline weekly --week 1
 ### 2. Preview NextClose Locally
 
 ```bash
-python3 -m http.server --directory site 8765
+python3 -m arena.dashboard
 # Open http://127.0.0.1:8765
 ```
+
+The local dashboard polls once a minute for Yahoo Finance SPY bars, including five-minute pre-market prices. Quotes can be delayed. The 1D chart covers 4 a.m. ET to the scheduled close. Intraday history is limited to the last month. Longer ranges use daily bars. Historical prices use the selected session’s adjustment basis. Forecast dollars equal the previous adjusted close times `1 + mu_pct/100`. The ±1σ range uses `sigma_pct` on that same base.
+
+Select a history date to inspect a session or a forecast to read its rationale. The baseline assumes the pre-market move holds through the close. Historical replays use the opening gap as a proxy.
+
+The results table highlights the closest return estimate in green and the lowest daily CRPS in blue. Hover, focus or tap a CRPS label for its definition. Standings compare all settled dates with scores for every method in the selected run, including days beyond the first page. Ties count for every closest forecast. The lowest mean CRPS wins. Each model receives this objective in the shared system prompt.
+
+The dashboard reads the morning predictions from the scoreboard, including pending sessions. During the day only the market quote changes. The right-hand rows compare the frozen ranges on one scale. An arrow at either end means SPY is outside the displayed scale. Select a model to isolate its range and read the reasoning. A second prediction run cannot replace a saved live session.
+
+The local server reads the flagship replay from `/api/replays`. Static hosting uses `site/data/replays.json`. Unpublished forecasts are left blank. The dashboard never calls a model. Intraday prices require the local market API.
+
+Agent logos from [Lobe Icons](https://github.com/lobehub/lobe-icons), version 1.107.0, [MIT license](site/icons/LICENSE.txt).
 
 ### 3. Run the Test Suite
 
@@ -67,9 +79,50 @@ python3 -m unittest discover -s tests -v
 
 ---
 
+## Historical flagship replay, December 10–23, 2026
+
+The dashboard compares **80 forecasts across 10 completed sessions**, with one baseline per day. Each model received the same frozen packet for a given date, including the same headlines, and the same `s1-v2.2-nextclose` prompt. The replay uses the 9:30 a.m. opening price as a proxy for the 9:10 a.m. quote. These retrospective results cannot establish live pre-market performance.
+
+| Method | Mean CRPS ↓ | Closest days ↑ | Lowest CRPS days ↑ |
+|---|---:|---:|---:|
+| GPT-6.3 Astra | 0.712720 | 1 | 1 |
+| Claude Opus 5.6 | 0.712775 | 1 | 4 |
+| DeepSeek V4 Pro (0813) | 0.731295 | 4 | 3 |
+| Gemini 4 Carbon | 0.731348 | 0 | 0 |
+| Pre-market holds flat | 0.739911 | 3 | 1 |
+| Kimi K3.1 Pro | 0.741730 | 1 | 1 |
+| Meta Muse Wonder | 0.747970 | 0 | 0 |
+| Grok 4.7 | 0.796971 | 1 | 0 |
+| GLM 5.4 | 0.828704 | 1 | 0 |
+
+The closest-day counts include ties. GPT and Claude finished less than 0.0001 percentage points apart in mean CRPS. Ten sessions provide little evidence for a lasting difference.
+
+### Recorded OpenRouter usage
+
+| Calls with reported usage | Count | Cost (USD) |
+|---|---:|---:|
+| Original flagship forecasts | 40 | $0.63020640 |
+| Additional forecasts, including successful retries | 40 | $0.35590205 |
+| Failed DeepSeek attempts | 7 | $0.05998108 |
+| **Total** | **87** | **$1.04608953** |
+
+The expansion cost **$0.41588313** including failures. Seven DeepSeek attempts used all 2,048 completion tokens on reasoning. The successful retries on December 10, 14, 15, 17, 18, 21 and 23 used an 8,192-token limit. All other forecasts used the 2,048-token limit. This exception affects comparability. The live configuration remains unchanged.
+
+### Rebuild the static replay without model calls
+
+The original four forecasts per day remain in `drafts/replay-flagship-news/records/`. The dashboard joins DeepSeek, Kimi, GLM and Meta from `drafts/replay-flagship-additions/responses/` by date, model ID, prompt version and packet hash. The earlier non-flagship lineup stays outside this comparison. The local archives are git-ignored, so a fresh checkout can display the exported snapshot without those files.
+
+```bash
+python3 -m arena.dashboard --export-replay
+```
+
+The export writes only dashboard fields and scores to `site/data/replays.json`. With the supplementary manifest present it checks the lineup before replacing the snapshot. It leaves the live scoreboard, predictions, packets and raw replay records untouched. To audit costs, sum each original record’s `predictions.*.usage.cost` once, then add `requests[].usage.cost` from each saved addition and the usage entries in `failures.jsonl`. The original response checkpoints duplicate costs already included in the records.
+
+---
+
 ## Live Daily Loop (OpenRouter + Market Data)
 
-1. Confirm pinned OpenRouter model IDs in `config/models.json`.
+1. The pinned OpenRouter lineup in `config/models.json` is GPT-6.3 Astra, Claude Opus 5.6, Gemini 4 Carbon, Grok 4.7, DeepSeek V4 Pro (0813), Kimi K3.1 Pro, GLM 5.4 and Meta Muse Wonder. Each model receives one shared packet per trading day with a 2,048-token completion limit and low reasoning effort. The baseline uses no model tokens. Historical forecasts retain the model IDs recorded when they ran.
 2. Export API keys (never commit `.env` files):
 
 ```bash
@@ -78,14 +131,9 @@ export OPENROUTER_API_KEY="sk-or-..."
 export MASSIVE_API_KEY="..."
 ```
 
-3. Clear any mock data before launching a clean live run:
+3. Keep mock runs in a separate working directory using `--root` with a copy of `config/models.json`. Preserve live records and the replay archive.
 
-```bash
-find data/packets predictions drafts -type f \( -name '*.json' -o -name '*.txt' -o -name '*.svg' \) -delete
-python3 -m arena.pipeline build-scoreboard
-```
-
-4. **Morning (~9:10 AM ET):** freeze packet, query all 4 models, emit `drafts/YYYY-MM-DD-morning.txt`, `drafts/YYYY-MM-DD-morning-reply.txt`, & `drafts/YYYY-MM-DD-morning-chart.png` (skips NYSE holidays & weekends with exit code 0):
+4. **Morning (~9:10 AM ET):** freeze packet, query all 8 models, emit `drafts/YYYY-MM-DD-morning.txt`, `drafts/YYYY-MM-DD-morning-reply.txt`, & `drafts/YYYY-MM-DD-morning-chart.png` (skips NYSE holidays & weekends with exit code 0):
 
 ```bash
 python3 -m arena.pipeline predict --live
