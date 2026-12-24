@@ -224,7 +224,7 @@ function render() {
   $("proxy-note").hidden = row?.premarket_source !== "historical_open_gap_proxy";
   $("mode").classList.toggle("live", row?.mode === "live");
   $("mode").textContent = { preview:"Preview", live:"9:10 ET", replay: "Replay", mock: "Mock", mixed: "Mixed" }[row?.mode] || "";
-  $("forecast-title").textContent = ["preview", "replay"].includes(row?.mode) ? "Closing forecasts" : "Pre-market forecasts";
+  $("forecast-title").textContent = ["preview", "replay", "live"].includes(row?.mode) ? "Closing forecasts" : "Pre-market forecasts";
   document.querySelector(".explain").textContent = row ? "±1σ range · ~68%" : "";
   renderAgents();
   draw();
