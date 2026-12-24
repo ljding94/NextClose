@@ -140,7 +140,8 @@ async function refresh() {
 
 function selectDay(d, lineup = selectedLineup) {
   selectedLineup = lineup;
-  selected = d === days[0] ? null : d;
+  const explicitRun = historyRows.some(r => r.trade_date === d && lineupKey(r) === lineup && r.mode !== "live");
+  selected = d === days[0] && !explicitRun ? null : d;
   focused = null;
   span = "1D";
   render();
