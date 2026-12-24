@@ -495,6 +495,201 @@ def write_weekly_cumulative_png(
     return out_path
 
 
+def write_ab_crps_comparison_png(
+    no_news_scored: dict[str, Any],
+    with_news_scored: dict[str, Any],
+    out_path: Path,
+    *,
+    date_range_label: str = "2026-12-10 to 2026-12-23 (10 trading days)",
+) -> Path:
+    """Export a 1200x675 phone-readable PNG comparing No-News vs With-News CRPS per model."""
+    no_by_id = {m["id"]: m for m in no_news_scored["models"]}
+    yes_by_id = {m["id"]: m for m in with_news_scored["models"]}
+
+    # Sort models by With-News CRPS ascending (best first)
+    order = sorted(
+        [sid for sid in ("gemini", "gpt", "grok", "claude") if sid in no_by_id and sid in yes_by_id],
+        key=lambda sid: (
+            yes_by_id[sid]["mean_crps"] if yes_by_id[sid]["mean_crps"] is not None else 999.0,
+            no_by_id[sid]["mean_crps"] if no_by_id[sid]["mean_crps"] is not None else 999.0,
+        ),
+    )
+
+    pm_base = next(
+        (b for b in with_news_scored["baselines"] if b["id"] == "premarket_flat"),
+        None,
+    )
+    pm_crps = float(pm_base["mean_crps"]) if pm_base and pm_base.get("mean_crps") is not None else None
+
+    fig = plt.figure(figsize=PNG_FIGSIZE, dpi=PNG_DPI, facecolor=BG_COLOR)
+    ax = fig.add_axes([0.11, 0.21, 0.83, 0.54], facecolor=PANEL_BG)
+
+    for spine in ("top", "right"):
+        ax.spines[spine].set_visible(False)
+    ax.spines["left"].set_color(GRID_COLOR)
+    ax.spines["bottom"].set_color(GRID_COLOR)
+
+    all_vals = [
+        float(no_by_id[s]["mean_crps"]) for s in order
+    ] + [
+        float(yes_by_id[s]["mean_crps"]) for s in order
+    ]
+    if pm_crps is not None:
+        all_vals.append(pm_crps)
+    max_y = max(0.5, max(all_vals) * 1.32)
+
+    ax.set_ylim(0.0, max_y)
+    ax.set_xlim(-0.55, len(order) - 0.45)
+    ax.yaxis.grid(True, color=GRID_COLOR, linewidth=0.9, zorder=0)
+    ax.set_axisbelow(True)
+
+    bar_w = 0.31
+    x_centers = list(range(len(order)))
+
+    for idx, sid in enumerate(order):
+        no_m = no_by_id[sid]
+        yes_m = yes_by_id[sid]
+        v_no = float(no_m["mean_crps"])
+        v_yes = float(yes_m["mean_crps"])
+        delta = v_yes - v_no
+        color = yes_m.get("color", "#38bdf8")
+
+        b_no = FancyBboxPatch(
+            (idx - bar_w - 0.03, 0.0),
+            bar_w,
+            v_no,
+            boxstyle="round,pad=0.0,rounding_size=0.02",
+            facecolor="#475569",
+            alpha=0.55,
+            edgecolor="#94a3b8",
+            linewidth=1.2,
+            zorder=3,
+        )
+        ax.add_patch(b_no)
+
+        b_yes = FancyBboxPatch(
+            (idx + 0.03, 0.0),
+            bar_w,
+            v_yes,
+            boxstyle="round,pad=0.0,rounding_size=0.02",
+            facecolor=color,
+            alpha=0.90,
+            edgecolor=color,
+            linewidth=1.4,
+            zorder=4,
+        )
+        ax.add_patch(b_yes)
+
+        ax.text(
+            idx - bar_w / 2 - 0.03,
+            v_no + max_y * 0.016,
+            f"{v_no:.3f}",
+            color=TEXT_MUTED,
+            fontsize=9.4,
+            fontweight="bold",
+            ha="center",
+            va="bottom",
+            zorder=6,
+        )
+        ax.text(
+            idx + bar_w / 2 + 0.03,
+            v_yes + max_y * 0.016,
+            f"{v_yes:.3f}",
+            color=TEXT_PRIMARY,
+            fontsize=9.6,
+            fontweight="bold",
+            ha="center",
+            va="bottom",
+            zorder=6,
+        )
+
+        d_color = GREEN_HIT if delta < -0.0005 else (RED_MISS if delta > 0.0005 else TEXT_MUTED)
+        d_txt = f"Δ {delta:+.3f}"
+        top_pair = max(v_no, v_yes)
+        ax.text(
+            idx,
+            top_pair + max_y * 0.088,
+            d_txt,
+            color=d_color,
+            fontsize=10.0,
+            fontweight="bold",
+            ha="center",
+            va="bottom",
+            bbox=dict(boxstyle="round,pad=0.22", facecolor=BG_COLOR, edgecolor=d_color, lw=1.0),
+            zorder=7,
+        )
+
+    # Pre-market holds flat horizontal dashed line (label placed cleanly in top-left header space)
+    if pm_crps is not None:
+        ax.axhline(pm_crps, color=ACTUAL_GOLD, linewidth=2.0, linestyle="--", zorder=5)
+        ax.text(
+            -0.50,
+            max_y * 0.945,
+            f"--- Pre-market flat (VIX/√252): {pm_crps:.3f}",
+            color=ACTUAL_GOLD,
+            fontsize=9.4,
+            fontweight="bold",
+            ha="left",
+            va="top",
+            bbox=dict(boxstyle="round,pad=0.22", facecolor=BG_COLOR, edgecolor=ACTUAL_GOLD, lw=0.8),
+            zorder=8,
+        )
+
+    ax.set_xticks(x_centers)
+    ax.set_xticklabels(
+        [yes_by_id[s]["display_name"] for s in order],
+        color=TEXT_PRIMARY,
+        fontsize=12.5,
+        fontweight="bold",
+    )
+    ax.tick_params(axis="y", colors=TEXT_MUTED, labelsize=10.0)
+    ax.set_ylabel("Mean CRPS (% pts · lower is better)", color=TEXT_MUTED, fontsize=10.2, labelpad=8)
+
+    fig.text(
+        0.04,
+        0.935,
+        "NextClose · No-News vs. With-News CRPS",
+        color=TEXT_PRIMARY,
+        fontsize=17.5,
+        fontweight="bold",
+        ha="left",
+        va="top",
+    )
+    fig.text(
+        0.04,
+        0.860,
+        f"{date_range_label}  ·  Strict pre-market window [T-1 16:00 ET, T 09:10 ET]",
+        color=TEXT_MUTED,
+        fontsize=10.0,
+        ha="left",
+        va="top",
+    )
+    fig.text(
+        0.94,
+        0.792,
+        "Gray: No News  ·  Color: With News",
+        color=TEXT_PRIMARY,
+        fontsize=9.6,
+        fontweight="bold",
+        ha="right",
+        va="top",
+    )
+    fig.text(
+        0.04,
+        0.04,
+        "Negative Δ = pre-market news improved CRPS  ·  Gold dashed = Pre-market flat baseline  ·  Not financial advice",
+        color=TEXT_DIM,
+        fontsize=8.6,
+        ha="left",
+        va="bottom",
+    )
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=PNG_DPI, facecolor=BG_COLOR)
+    plt.close(fig)
+    return out_path
+
+
 # ---------------------------------------------------------------------------
 # Optional lightweight SVG export (kept for web / archival convenience)
 # ---------------------------------------------------------------------------

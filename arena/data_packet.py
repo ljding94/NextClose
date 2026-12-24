@@ -237,6 +237,56 @@ class MassiveClient:
         bars.sort(key=lambda b: b["date"])
         return bars
 
+    def fetch_reference_news(
+        self,
+        ticker: str,
+        *,
+        published_gte_utc: str,
+        published_lte_utc: str,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Fetch ticker news from Massive /v2/reference/news with strict 12.6s rate spacing."""
+        self._wait_for_rate_limit()
+        url = f"{self.base_url}/v2/reference/news"
+        headers = {
+            "Authorization": f"Bearer {self._api_key}",
+            "Accept": "application/json",
+        }
+        params = {
+            "ticker": ticker.upper(),
+            "published_utc.gte": published_gte_utc,
+            "published_utc.lte": published_lte_utc,
+            "order": "desc",
+            "limit": int(limit),
+        }
+        try:
+            response = self._session.get(
+                url,
+                headers=headers,
+                params=params,
+                timeout=self.timeout_seconds,
+            )
+            self._last_request_ts = self._clock()
+            response.raise_for_status()
+            body = response.json()
+        except Exception as exc:
+            safe_msg = _redact_secret(str(exc), self._api_key)
+            raise RuntimeError(f"Massive news request failed for {ticker}: {safe_msg}") from None
+
+        results = body.get("results") or []
+        items: list[dict[str, Any]] = []
+        for row in results:
+            pub_name = ((row.get("publisher") or {}).get("name") or "").strip()
+            items.append(
+                {
+                    "title": str(row.get("title") or "").strip(),
+                    "source": pub_name or "Massive News",
+                    "published_utc": str(row.get("published_utc") or "").strip(),
+                    "url": str(row.get("article_url") or "").strip(),
+                }
+            )
+        return items
+
 
 def _compute_daily_pct_changes(
     raw_bars: Sequence[dict[str, Any]],
