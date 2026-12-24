@@ -198,11 +198,11 @@ class MockAdapter(ModelAdapter):
             "Pre-market SPY {pm:+.2f}% with VIX {vix} points toward mild intraday fade before the close.",
         ),
         "gpt": (
-            "Anchored near {pm:+.2f}% pre-market with {vol:.2f}% 20d vol; risk tone supports slight upside.",
+            "Anchored near {pm:+.2f}% pre-market with {vol:.2f}% recent volatility; risk tone supports slight upside.",
             "Pre-market {pm:+.2f}% and macro cross-currents (VIX {vix}) keep bias slightly negative.",
         ),
         "grok": (
-            "Overnight tape ({pm:+.2f}% pre-market) and balanced breadth lean higher with wider {vol:.2f}% vol.",
+            "Overnight tape ({pm:+.2f}% pre-market) and balanced breadth lean higher despite {vol:.2f}% swings.",
             "Early positioning after {pm:+.2f}% pre-market and VIX {vix} skews toward a softer cash close.",
         ),
         "claude": (

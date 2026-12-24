@@ -41,10 +41,16 @@ pip install -r requirements.txt
 ### 1. Run a 10-Day Offline Mock Pipeline (Zero API Spend)
 
 ```bash
-python3 -m arena.pipeline run --mock --date 2026-01-09 --seed-days 10
+python3 -m arena.pipeline run --mock --date 2026-01-16 --seed-days 10
 ```
 
-This builds frozen pre-market packets, runs all 4 models in deterministic mock mode, settles completed trading days, updates `site/data/scoreboard.json`, and generates `drafts/YYYY-MM-DD-morning.txt`, `drafts/YYYY-MM-DD-evening.txt`, and `drafts/YYYY-MM-DD-chart.svg`.
+This builds frozen pre-market packets, runs all 4 models in deterministic mock mode, settles completed trading days, updates `site/data/scoreboard.json`, and generates plain-words X drafts (`drafts/YYYY-MM-DD-morning.txt`, `drafts/YYYY-MM-DD-morning-reply.txt`, `drafts/YYYY-MM-DD-evening.txt`, `drafts/week-NN-recap.txt`) plus mobile-readable 1200×675 PNG charts (`drafts/YYYY-MM-DD-morning-chart.png`, `drafts/YYYY-MM-DD-evening-chart.png`, `drafts/week-NN-cumulative.png`).
+
+Generate or refresh a weekly recap on demand:
+
+```bash
+python3 -m arena.pipeline weekly --week 1
+```
 
 ### 2. Preview NextClose Locally
 

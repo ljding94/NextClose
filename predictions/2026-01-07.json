@@ -1,9 +1,9 @@
 {
   "brand_name": "NextClose",
-  "created_at_utc": "2026-12-24T00:04:44Z",
+  "created_at_utc": "2026-12-24T00:12:04Z",
   "cutoff_et": "2026-01-07 09:10 ET",
   "cutoff_utc": "2026-01-07T14:10:00Z",
-  "day_number": 8,
+  "day_number": 3,
   "mode": "mock",
   "packet_path": "data/packets/2026-01-07.json",
   "packet_sha256": "206766ea67bc451699a0da61a7669ff21a4b182f0133cea2cbcdd41b8603ed9d",
@@ -48,7 +48,7 @@
       "model_id": "openai/gpt-6.2-sol",
       "mu_pct": 0.79,
       "raw_model": "mock:openai/gpt-6.2-sol",
-      "reason": "Anchored near +0.66% pre-market with 1.14% 20d vol; risk tone supports slight upside.",
+      "reason": "Anchored near +0.66% pre-market with 1.14% recent volatility; risk tone supports slight upside.",
       "sigma_pct": 1.01,
       "usage": {
         "completion_tokens": 0,
@@ -64,7 +64,7 @@
       "model_id": "x-ai/grok-4.7",
       "mu_pct": 0.67,
       "raw_model": "mock:x-ai/grok-4.7",
-      "reason": "Overnight tape (+0.66% pre-market) and balanced breadth lean higher with wider 1.14% vol.",
+      "reason": "Overnight tape (+0.66% pre-market) and balanced breadth lean higher despite 1.14% swings.",
       "sigma_pct": 1.1,
       "usage": {
         "completion_tokens": 0,
@@ -155,7 +155,7 @@
         "z_score": 0.1739
       }
     },
-    "settled_at_utc": "2026-12-24T00:04:44Z",
+    "settled_at_utc": "2026-12-24T00:12:04Z",
     "status": "SETTLED"
   },
   "trade_date": "2026-01-07"

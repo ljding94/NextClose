@@ -1,23 +1,23 @@
 {
   "brand_name": "NextClose",
-  "created_at_utc": "2026-12-24T00:04:44Z",
-  "cutoff_et": "2025-12-29 09:10 ET",
-  "cutoff_utc": "2025-12-29T14:10:00Z",
-  "day_number": 2,
+  "created_at_utc": "2026-12-24T00:12:04Z",
+  "cutoff_et": "2026-01-13 09:10 ET",
+  "cutoff_utc": "2026-01-13T14:10:00Z",
+  "day_number": 7,
   "mode": "mock",
-  "packet_path": "data/packets/2025-12-29.json",
-  "packet_sha256": "71d7d6f6792a5fb5036400fc14a215b0a6322fb7603f052200ef38ab59d3cd53",
+  "packet_path": "data/packets/2026-01-13.json",
+  "packet_sha256": "042dc44df10ef331499ceb6c2eaf7f743ea7f9a85454d1bb5344edeb30f4e3fa",
   "predictions": {
     "claude": {
       "display_name": "Claude",
       "implied_direction": "DOWN",
-      "implied_p_up": 0.259644,
+      "implied_p_up": 0.359714,
       "latency_ms": 1,
       "model_id": "anthropic/claude-sonnet-5.6",
-      "mu_pct": -0.58,
+      "mu_pct": -0.37,
       "raw_model": "mock:anthropic/claude-sonnet-5.6",
-      "reason": "Cautious pre-market setup (-0.88%, VIX 18.4) argues for a modest pullback into close.",
-      "sigma_pct": 0.9,
+      "reason": "Cautious pre-market setup (-0.67%, VIX 18.7) argues for a modest pullback into close.",
+      "sigma_pct": 1.03,
       "usage": {
         "completion_tokens": 0,
         "prompt_tokens": 0,
@@ -27,13 +27,13 @@
     "gemini": {
       "display_name": "Gemini",
       "implied_direction": "DOWN",
-      "implied_p_up": 0.062197,
+      "implied_p_up": 0.188793,
       "latency_ms": 1,
       "model_id": "google/gemini-helium",
-      "mu_pct": -1.26,
+      "mu_pct": -0.9,
       "raw_model": "mock:google/gemini-helium",
-      "reason": "Pre-market SPY -0.88% with VIX 18.4 points toward mild intraday fade before the close.",
-      "sigma_pct": 0.82,
+      "reason": "Pre-market SPY -0.67% with VIX 18.7 points toward mild intraday fade before the close.",
+      "sigma_pct": 1.02,
       "usage": {
         "completion_tokens": 0,
         "prompt_tokens": 0,
@@ -43,13 +43,13 @@
     "gpt": {
       "display_name": "GPT",
       "implied_direction": "DOWN",
-      "implied_p_up": 0.062197,
+      "implied_p_up": 0.166176,
       "latency_ms": 1,
       "model_id": "openai/gpt-6.2-sol",
-      "mu_pct": -1.26,
+      "mu_pct": -0.95,
       "raw_model": "mock:openai/gpt-6.2-sol",
-      "reason": "Pre-market -0.88% and macro cross-currents (VIX 18.4) keep bias slightly negative.",
-      "sigma_pct": 0.82,
+      "reason": "Pre-market -0.67% and macro cross-currents (VIX 18.7) keep bias slightly negative.",
+      "sigma_pct": 0.98,
       "usage": {
         "completion_tokens": 0,
         "prompt_tokens": 0,
@@ -59,13 +59,13 @@
     "grok": {
       "display_name": "Grok",
       "implied_direction": "DOWN",
-      "implied_p_up": 0.132768,
+      "implied_p_up": 0.401294,
       "latency_ms": 1,
       "model_id": "x-ai/grok-4.7",
-      "mu_pct": -1.08,
+      "mu_pct": -0.34,
       "raw_model": "mock:x-ai/grok-4.7",
-      "reason": "Early positioning after -0.88% pre-market and VIX 18.4 skews toward a softer cash close.",
-      "sigma_pct": 0.97,
+      "reason": "Early positioning after -0.67% pre-market and VIX 18.7 skews toward a softer cash close.",
+      "sigma_pct": 1.36,
       "usage": {
         "completion_tokens": 0,
         "prompt_tokens": 0,
@@ -73,90 +73,90 @@
       }
     }
   },
-  "premarket_pct": -0.8769,
-  "premarket_snapshot_utc": "2025-12-29T14:09:00Z",
+  "premarket_pct": -0.6737,
+  "premarket_snapshot_utc": "2026-01-13T14:09:00Z",
   "premarket_source": "mock:SPY_prepost",
-  "prior_close_date": "2025-12-26",
-  "prior_spy_close": 619.3792,
-  "prior_spy_pct_change": -0.6101,
+  "prior_close_date": "2026-01-12",
+  "prior_spy_close": 644.0467,
+  "prior_spy_pct_change": -0.044,
   "prompt_version": "s1-v2-nextclose",
-  "realized_vol_20d_pct": 0.919,
+  "realized_vol_20d_pct": 1.1259,
   "schema_version": "2.0",
   "season": 1,
   "season_name": "Season 1",
   "settlement": {
-    "actual_close": 610.0626,
+    "actual_close": 635.5248,
     "actual_direction": "DOWN",
-    "actual_pct_change": -1.5042,
+    "actual_pct_change": -1.3232,
     "baseline_results": {
       "always_up": {
-        "abs_error_pct": 1.5442,
-        "crps": 1.06097,
+        "abs_error_pct": 1.3632,
+        "crps": 0.851546,
         "directional_correct": false,
         "directional_outcome": "MISS",
         "in_1sigma": false,
         "mu_pct": 0.04,
-        "sigma_pct": 0.919,
-        "z_score": -1.6803
+        "sigma_pct": 1.1259,
+        "z_score": -1.2108
       },
       "premarket_flat": {
-        "abs_error_pct": 0.6273,
-        "crps": 0.379252,
+        "abs_error_pct": 0.6495,
+        "crps": 0.408581,
         "directional_correct": true,
         "directional_outcome": "HIT",
         "in_1sigma": true,
-        "mu_pct": -0.8769,
-        "sigma_pct": 0.919,
-        "z_score": -0.6826
+        "mu_pct": -0.6737,
+        "sigma_pct": 1.1259,
+        "z_score": -0.5769
       },
       "same_as_yesterday": {
-        "abs_error_pct": 0.8941,
-        "crps": 0.536809,
-        "directional_correct": true,
-        "directional_outcome": "HIT",
-        "in_1sigma": true,
-        "mu_pct": -0.6101,
-        "sigma_pct": 0.919,
-        "z_score": -0.9729
-      }
-    },
-    "prev_close": 619.3792,
-    "results": {
-      "claude": {
-        "abs_error_pct": 0.9242,
-        "crps": 0.558874,
+        "abs_error_pct": 1.2792,
+        "crps": 0.787767,
         "directional_correct": true,
         "directional_outcome": "HIT",
         "in_1sigma": false,
-        "z_score": -1.0269
-      },
-      "gemini": {
-        "abs_error_pct": 0.2442,
-        "crps": 0.22043,
-        "directional_correct": true,
-        "directional_outcome": "HIT",
-        "in_1sigma": true,
-        "z_score": -0.2978
-      },
-      "gpt": {
-        "abs_error_pct": 0.2442,
-        "crps": 0.22043,
-        "directional_correct": true,
-        "directional_outcome": "HIT",
-        "in_1sigma": true,
-        "z_score": -0.2978
-      },
-      "grok": {
-        "abs_error_pct": 0.4242,
-        "crps": 0.299535,
-        "directional_correct": true,
-        "directional_outcome": "HIT",
-        "in_1sigma": true,
-        "z_score": -0.4373
+        "mu_pct": -0.044,
+        "sigma_pct": 1.1259,
+        "z_score": -1.1362
       }
     },
-    "settled_at_utc": "2026-12-24T00:04:44Z",
+    "prev_close": 644.0467,
+    "results": {
+      "claude": {
+        "abs_error_pct": 0.9532,
+        "crps": 0.569504,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.9254
+      },
+      "gemini": {
+        "abs_error_pct": 0.4232,
+        "crps": 0.30743,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.4149
+      },
+      "gpt": {
+        "abs_error_pct": 0.3732,
+        "crps": 0.285044,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.3808
+      },
+      "grok": {
+        "abs_error_pct": 0.9832,
+        "crps": 0.589658,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.7229
+      }
+    },
+    "settled_at_utc": "2026-12-24T00:12:04Z",
     "status": "SETTLED"
   },
-  "trade_date": "2025-12-29"
+  "trade_date": "2026-01-13"
 }

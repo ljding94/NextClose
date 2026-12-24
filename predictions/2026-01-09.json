@@ -1,9 +1,9 @@
 {
   "brand_name": "NextClose",
-  "created_at_utc": "2026-12-24T00:04:44Z",
+  "created_at_utc": "2026-12-24T00:12:04Z",
   "cutoff_et": "2026-01-09 09:10 ET",
   "cutoff_utc": "2026-01-09T14:10:00Z",
-  "day_number": 10,
+  "day_number": 5,
   "mode": "mock",
   "packet_path": "data/packets/2026-01-09.json",
   "packet_sha256": "592096fed4e0a525560fe690771e380141a330a649c7a53fb8e8fb8574001aeb",
@@ -85,14 +85,78 @@
   "season": 1,
   "season_name": "Season 1",
   "settlement": {
-    "actual_close": null,
-    "actual_direction": null,
-    "actual_pct_change": null,
-    "baseline_results": {},
+    "actual_close": 644.3302,
+    "actual_direction": "UP",
+    "actual_pct_change": 0.1307,
+    "baseline_results": {
+      "always_up": {
+        "abs_error_pct": 0.0907,
+        "crps": 0.27063,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "mu_pct": 0.04,
+        "sigma_pct": 1.1458,
+        "z_score": 0.0792
+      },
+      "premarket_flat": {
+        "abs_error_pct": 0.2851,
+        "crps": 0.295923,
+        "directional_correct": false,
+        "directional_outcome": "MISS",
+        "in_1sigma": true,
+        "mu_pct": -0.1544,
+        "sigma_pct": 1.1458,
+        "z_score": 0.2488
+      },
+      "same_as_yesterday": {
+        "abs_error_pct": 1.0846,
+        "crps": 0.649302,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "mu_pct": 1.2153,
+        "sigma_pct": 1.1458,
+        "z_score": -0.9466
+      }
+    },
     "prev_close": 643.4891,
-    "results": {},
-    "settled_at_utc": null,
-    "status": "PENDING"
+    "results": {
+      "claude": {
+        "abs_error_pct": 0.0507,
+        "crps": 0.274299,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": 0.0433
+      },
+      "gemini": {
+        "abs_error_pct": 0.6707,
+        "crps": 0.425035,
+        "directional_correct": false,
+        "directional_outcome": "MISS",
+        "in_1sigma": true,
+        "z_score": 0.5636
+      },
+      "gpt": {
+        "abs_error_pct": 0.5207,
+        "crps": 0.321101,
+        "directional_correct": false,
+        "directional_outcome": "MISS",
+        "in_1sigma": true,
+        "z_score": 0.6199
+      },
+      "grok": {
+        "abs_error_pct": 0.5407,
+        "crps": 0.379174,
+        "directional_correct": false,
+        "directional_outcome": "MISS",
+        "in_1sigma": true,
+        "z_score": 0.4432
+      }
+    },
+    "settled_at_utc": "2026-12-24T00:12:04Z",
+    "status": "SETTLED"
   },
   "trade_date": "2026-01-09"
 }

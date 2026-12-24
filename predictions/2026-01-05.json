@@ -1,9 +1,9 @@
 {
   "brand_name": "NextClose",
-  "created_at_utc": "2026-12-24T00:04:44Z",
+  "created_at_utc": "2026-12-24T00:12:04Z",
   "cutoff_et": "2026-01-05 09:10 ET",
   "cutoff_utc": "2026-01-05T14:10:00Z",
-  "day_number": 6,
+  "day_number": 1,
   "mode": "mock",
   "packet_path": "data/packets/2026-01-05.json",
   "packet_sha256": "a5f8f4d78b33f9e0ed2b89329cbe2daef8e56dc3001b214791cc7d99f1617884",
@@ -155,7 +155,7 @@
         "z_score": -0.6951
       }
     },
-    "settled_at_utc": "2026-12-24T00:04:44Z",
+    "settled_at_utc": "2026-12-24T00:12:04Z",
     "status": "SETTLED"
   },
   "trade_date": "2026-01-05"

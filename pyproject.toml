@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nextclose"
-version = "0.2.0"
+version = "0.2.1"
 description = "NextClose Season 1 — blind pre-market SPY continuous probabilistic (mu +/- 1-sigma) benchmark scored with Gaussian CRPS."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "requests>=2.31.0",
     "yfinance>=0.2.40",
+    "matplotlib>=3.8.0",
 ]
 
 [project.optional-dependencies]
