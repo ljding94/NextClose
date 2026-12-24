@@ -6,7 +6,18 @@
     <meta name="theme-color" content="#11243d" />
     <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin />
     <title>NextClose · SPY forecasts</title>
+    <meta name="description" content="Compare eight independent AI forecasts for the SPY close, their ranges and daily results. Explore historical replays separately from live standings." />
+    <meta property="og:title" content="NextClose · Eight AIs forecast the SPY close" />
+    <meta property="og:description" content="Eight independent forecasts, one shared set of inputs. Compare each model’s predicted SPY close and range with the result." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://nextclose.ljding.com/" />
+    <meta property="og:image" content="https://nextclose.ljding.com/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="styles.css" />
+    <script defer src="share.js"></script>
+    <script defer src="publish.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -38,10 +49,16 @@
           <button id="next" aria-label="Next available day">›</button>
         </div>
       </div>
+      <div class="wrap protocol">
+        <p><strong>Live protocol</strong> Eight frontier AIs independently predict SPY’s daily close ±1σ from identical 9:10 AM ET inputs, blind to each other’s calls, with no web search.</p>
+        <nav><a class="x-link" href="https://x.com/ljding0" aria-label="@ljding0 on X" title="@ljding0 on X"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.9 2H22l-7.7 8.8L23 22h-6.8l-5.4-7.1L4.6 22H1.5l7.9-9L1 2h7l4.9 6.5L18.9 2Zm-1.2 18h1.8L7 3.9H5.1L17.7 20Z"/></svg></a><a href="https://github.com/ljding94/NextClose">Data</a></nav>
+      </div>
     </header>
     <main class="wrap">
       <section class="panel" aria-label="SPY market chart and closing forecasts">
         <div class="market">
+        <div id="run-notice" hidden>Historical replay · Uses the 9:30 AM ET opening price · Excluded from live standings.</div>
+        <div id="evidence" hidden></div>
         <div class="heading">
           <div>
             <div class="instrument">
@@ -77,12 +94,13 @@
               >±1σ range</span
             >
           </div>
-          <p id="proxy-note" hidden>Replay uses the 9:30 open for the 9:10 quote.</p>
+
           <div id="availability" hidden></div>
           <div id="agents"></div>
-          <div id="reason" aria-live="polite" hidden></div>
+
         </div>
       </section>
+      <div id="reason" aria-live="polite" hidden></div>
       <section class="panel history">
         <div class="section-title">
           <h2>Prediction history</h2>
@@ -104,9 +122,9 @@
         </div>
         <div id="history-pages" hidden>
           <strong id="history-period"></strong>
-          <button id="newer">‹ Newer</button>
-          <button id="older">Older ›</button>
+          <span id="swipe">Swipe for dates ↔</span>
         </div>
+        <div id="winners" role="region" aria-label="Daily winners by trading day, including ties" hidden></div>
         <div id="scroll-hint" hidden>Scroll sideways for more models ↔</div>
         <div class="scroll" role="region" aria-label="Prediction results by trading day" tabindex="0">
           <table>
@@ -118,6 +136,19 @@
         <button id="more" hidden>Show more</button>
         <p id="replay-note" hidden>Historical replay. The opening price stands in for the 9:10 a.m. SPY quote. These forecasts were made after the trading days shown.</p>
       </section>
+      <details id="share" class="panel" hidden>
+        <summary>Share today’s summary <span id="share-date"></span></summary>
+        <div class="share-content">
+          <p id="post"></p>
+          <div class="actions">
+            <button id="copy-main">Copy for X</button>
+            <button id="copy-reply">Copy self-reply</button>
+            <button id="download">Download chart PNG</button>
+          </div>
+          <p id="copy-status" role="status"></p>
+          <textarea id="manual-copy" readonly hidden aria-label="Select text to copy"></textarea>
+        </div>
+      </details>
       <footer>NextClose · Experimental forecasts, not investment advice. All times Eastern.</footer>
     </main>
     <div id="crps-tip" role="tooltip" hidden>

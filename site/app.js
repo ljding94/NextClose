@@ -143,6 +143,7 @@ function selectDay(d, lineup = selectedLineup) {
   const explicitRun = historyRows.some(r => r.trade_date === d && lineupKey(r) === lineup && r.mode !== "live");
   selected = d === days[0] && !explicitRun ? null : d;
   focused = null;
+  reasonDismissed = false;
   span = "1D";
   render();
   renderHistory();
@@ -157,7 +158,7 @@ function render() {
   row = (selected && matches.find(r => lineupKey(r) === selectedLineup)) ||
     matches.find(r => r.mode === "live") || matches[0] || previews.find(r => r.trade_date === day);
   forecasters = catalog.filter(([id]) => id === "baseline" ||
-    (row ? row.predictions?.[id] : roster.has(id)));
+    (row ? row.predictions?.[id] : roster.has(id))).map(method => namedMethod(method, row));
   closeMinute = row?.market_session === "half_day_1300_et" || feed.halfDays.includes(day) ? 780 : 960;
   const settled = row?.actual_close;
   // Express past bars in the selected session's dollars. Only use the
@@ -222,7 +223,7 @@ function render() {
   if (feed.saved) source.push("Saved prices through " + dateText(feed.day, true));
   else if (feed.stale.length) source.push("Feed unavailable or stale");
   $("source").textContent = source.join(" · ") || "Waiting for prices";
-  $("proxy-note").hidden = row?.premarket_source !== "historical_open_gap_proxy";
+  renderPublication(row, forecasters);
   $("mode").classList.toggle("live", row?.mode === "live");
   $("mode").textContent = { preview:"Preview", live:"9:10 ET", replay: "Replay", mock: "Mock", mixed: "Mixed" }[row?.mode] || "";
   $("forecast-title").textContent = ["preview", "replay", "live"].includes(row?.mode) ? "Closing forecasts" : "Pre-market forecasts";
@@ -259,11 +260,14 @@ function renderAgents() {
     $("availability").textContent = "Generated " + time + " ET with the original four models. Excluded from Season 1 standings.";
   }
   const activeSlot = document.activeElement?.dataset.slot;
+  const reason = $("reason");
+  // Preserve the shared explanation when rebuilding the buttons on refresh.
+  document.querySelector(".forecasts").closest(".panel").after(reason);
   $("agents").innerHTML =
     available
       .map(([id, name, file, color]) => {
         const p = forecast(row, id);
-        return `<button class="agent" style="--accent:${color}" data-slot="${id}" title="±1σ: ${usd(p.low)} – ${usd(p.high)}" aria-pressed="${id === focused}">
+        return `<button class="agent" style="--accent:${color}" data-slot="${id}" title="±1σ: ${usd(p.low)} – ${usd(p.high)}" aria-pressed="${id === focused}" aria-expanded="${id === focused}" aria-controls="reason">
       <span class="agent-name">${icon(file)}<span>${modelLabel(p, name)}</span></span>
       <span class="estimate"><b>${usd(p.price)}</b><span class="delta ${tone(p.mu_pct)}">${pct(p.mu_pct)}</span></span>
       <span class="range" aria-hidden="true">
@@ -287,16 +291,27 @@ function renderAgents() {
     (waiting ? $("availability") : $("agents").firstChild).append(link);
   }
   if (activeSlot) document.querySelector(`[data-slot="${activeSlot}"]`)?.focus({ preventScroll:true });
-  $("reason").hidden = !focused;
-  if (focused) {
-    const p = forecast(row, focused);
+  const choice = focused || (!reasonDismissed && available.find(([id]) => id !== "baseline" && row.predictions[id]?.reason)?.[0]);
+  $("reason").hidden = !choice;
+  if (choice) {
+    const p = forecast(row, choice);
     const limits = document.createElement("strong");
-    limits.textContent = `±1σ range   ${usd(p.low)} – ${usd(p.high)}`;
-    $("reason").replaceChildren(limits, focused === "baseline" ? baselineReason(row) : p.reason || "");
+    const name = available.find(([id]) => id === choice)[1];
+    limits.textContent = (modelNames.get(p.model_id) || name) + " · " + usd(p.low) + " – " + usd(p.high);
+    const cue = document.createElement("small");
+    cue.textContent = "Tap or click a model to see its reasoning.";
+    reason.replaceChildren(limits, choice === "baseline" ? baselineReason(row) : p.reason || "");
+    if (focused) {
+      const button = $("agents").querySelector('[data-slot="' + focused + '"]');
+      reason.style.setProperty("--accent", button.style.getPropertyValue("--accent"));
+      button.after(reason);
+    } else reason.append(cue);
   }
 }
 
+let reasonDismissed = false;
 function toggleAgent(id) {
+  reasonDismissed = focused === id;
   focused = focused === id ? null : id;
   renderAgents();
   draw();
@@ -342,27 +357,41 @@ function renderStandings({ n, wins, means, best, most }) {
     "</tr>";
 }
 
-const historyPageSize = 2;
+function renderWinners(results, methods, reset) {
+  const strip = $("winners");
+  strip.hidden = !results.length;
+  const left = reset ? 0 : strip.scrollLeft;
+  const labels = '<div class="win-label"><strong>Daily wins</strong><span>Closest</span><span>CRPS ↓</span></div>';
+  strip.innerHTML = labels + results.map(d => {
+    const day = d.record.trade_date;
+    const groups = [d.closest, d.best].map(flags => methods.filter((_,i) => d.complete && flags[i]));
+    const names = groups.map(group => group.map(m => m[0] === "baseline" ? flatSource(d.record) + " flat" : m[1]).join(", ") || "Pending");
+    const title = dateText(day,true) + " · Closest " + names[0] + " · Lowest CRPS " + names[1];
+    const badges = groups.map(group => '<span>' + (group.map(m => icon(m[2])).join("") || "—") + '</span>');
+    return `<button data-day="${day}" title="${title}" aria-label="${title}" ${row === d.record ? 'aria-current="date"' : ""}>
+      <strong>${dateText(day)}</strong>${badges.join("")}</button>`;
+  }).join("");
+  const current = strip.querySelector('[aria-current="date"]');
+  strip.scrollLeft = reset && current ? current.offsetLeft - strip.firstChild.offsetWidth : left;
+}
+
+
 const compactHistory = matchMedia("(max-width: 680px)");
-let historyOffset = 0, historySelection, historyLineup;
+let historySelection, historyLineup;
 compactHistory.addEventListener("change", renderHistory);
 
 function renderCompactHistory(results, methods, summary, price) {
   const { n, wins, means, best, most } = summary;
-  const count = historyPageSize;
-  const lastPage = Math.max(0, Math.ceil(results.length / count) - 1);
-  historyOffset = Math.min(historyOffset, lastPage * count);
-  const recent = results.slice(historyOffset, historyOffset + count);
+  const left = tableViewport.scrollLeft;
   const unit = price ? usd : pct;
   const latest = results[0].record;
   const type = {live:"Live", replay:"Replay", mock:"Mock"}[latest.mode] || "History";
-  $("history-period").textContent = type + " · " + n + (n === 1 ? " settled day" : " settled days") + " · " + [...new Set(recent.map(d => d.record.trade_date.slice(0, 4)))].reverse().join("–");
-  $("newer").disabled = historyOffset === 0;
-  $("older").disabled = historyOffset >= lastPage * count;
+  $("history-period").textContent = type + " · " + n + (n === 1 ? " settled day" : " settled days") + " · " + [...new Set(results.map(d => d.record.trade_date.slice(0, 4)))].reverse().join("–");
+  $("swipe").hidden = results.length <= 2;
   $("history-pages").hidden = false;
   $("more").hidden = true;
   $("standings").replaceChildren();
-  const dates = recent.map(({record:r}) => {
+  const dates = results.map(({record:r}) => {
     const actual = price ? r.actual_close : r.actual_pct_change;
     return `<th scope="col"><button data-day="${r.trade_date}" aria-label="View ${dateText(r.trade_date,true)} chart">${dateText(r.trade_date)}</button>
       <small>${actual == null ? "Pending" : unit(actual)}</small></th>`;
@@ -373,19 +402,20 @@ function renderCompactHistory(results, methods, summary, price) {
     ${dates.join("")}</tr>`;
   $("rows").innerHTML = methods.map(([id,name,file], i) => {
     const full = modelLabel(latest.predictions?.[id] || {}, name);
-    const version = full.startsWith(name) ? full.slice(name.length).replace(/^-/, "") : full;
-    const cells = recent.map(d => {
+    const version = id === "baseline" ? "Flat" : full.startsWith(name) ? full.slice(name.length).replace(/^-/, "") : full;
+    const cells = results.map(d => {
       const p = d.values[i];
       const value = p ? unit(price ? p.price : p.mu_pct) : "—";
-      return `<td><span class="${d.closest[i] ? "closest" : ""}">${value}</span>
+      return `<td${id === "baseline" ? ' title="' + flatSource(d.record) + ' flat"' : ""}><span class="${d.closest[i] ? "closest" : ""}">${value}</span>
         <small><span class="${d.best[i] ? "best" : ""}">${Number.isFinite(d.scores[i]) ? d.scores[i].toFixed(4) : "—"}</span></small></td>`;
     });
-    return `<tr><th scope="row"><span>${icon(file)}<span>${name}${version ? "<small>"+version+"</small>" : ""}</span></span></th>
+    return `<tr><th scope="row"><span>${icon(file)}<span>${id === "baseline" ? name.replace(/ flat$/, "") : name}${version ? "<small>"+version+"</small>" : ""}</span></span></th>
       <td><span class="${n && wins[i] === most ? "closest" : ""}">${n ? wins[i] + "/" + n : "—"}</span></td>
       <td><span class="${n && means[i] === best ? "best" : ""}">${n ? means[i].toFixed(4) : "—"}</span></td>
       ${cells.join("")}</tr>`;
   }).join("");
   $("scroll-hint").hidden = true;
+  tableViewport.scrollLeft = left;
 }
 
 function renderHistory() {
@@ -411,13 +441,13 @@ function renderHistory() {
   picker.hidden = groups.size < 2;
   if (row && groups.has(lineupKey(row))) picker.value = lineupKey(row);
   const records = groups.get(picker.value) || [];
-  if (historySelection !== row?.trade_date || historyLineup !== picker.value) {
-    const index = Math.max(0, records.indexOf(row));
-    historyOffset = Math.floor(index / historyPageSize) * historyPageSize;
-    historySelection = row?.trade_date;
-    historyLineup = picker.value;
-  }
-  const methods = catalog.filter(([id]) => id === "baseline" || records[0]?.predictions?.[id]);
+  const reset = historySelection !== row?.trade_date || historyLineup !== picker.value;
+  historySelection = row?.trade_date;
+  historyLineup = picker.value;
+  const methods = catalog.filter(([id]) => id === "baseline" || records[0]?.predictions?.[id])
+    .map(method => namedMethod(method, records[0]));
+  const mixedSources = new Set(records.map(flatSource)).size > 1;
+  if (mixedSources) methods.at(-1)[1] = "Daily source flat";
   const results = records.map(record => scoreDay(record, methods));
   const compact = compactHistory.matches && results.length > 0;
   const table = document.querySelector(".history table");
@@ -425,7 +455,15 @@ function renderHistory() {
   table.classList.toggle("compact", compact);
   $("replay-note").hidden = results[0]?.record.premarket_source !== "historical_open_gap_proxy";
   const summary = summarize(results, methods);
-  if (compact) return renderCompactHistory(results, methods, summary, price);
+  renderWinners(results, methods, reset);
+  if (compact) {
+    renderCompactHistory(results, methods, summary, price);
+    if (reset) {
+      const index = Math.max(0, records.indexOf(row));
+      tableViewport.scrollLeft = index * $("columns").querySelector("th:last-child").getBoundingClientRect().width;
+    }
+    return;
+  }
   $("history-pages").hidden = true;
   renderStandings(summary);
   $("columns").innerHTML =
@@ -489,9 +527,7 @@ function draw() {
   if (overlay) {
     const kind = row.mode === "preview" ? "Prior evening" : proxy || row.mode === "replay" ? "Replay" :
       row.mode === "mock" ? "Mock" : row.mode === "mixed" ? "Mixed" : "Pre-market";
-    const source = row.mode === "preview" ? "Prior evening" : proxy ? "Opening gap proxy" :
-      row.premarket_source === "unavailable_flat_fallback" ? "Previous close" :
-      row.premarket_source === "yfinance:ES=F_fallback" ? "Futures proxy" : "Pre-market";
+    const source = flatSource(row);
     const [id, name, , color] = shown[0];
     key.style.setProperty("--level", focused ? color : "#57687e");
     const estimate = forecast(row, id);
@@ -500,7 +536,7 @@ function draw() {
       ? " · " + fullName + " " + usd(estimate.price)
       : " close forecasts");
     key.lastElementChild.textContent = baseline && !focused
-      ? source + " baseline " + usd(baseline.price) : proxy || focused === "baseline" ? source : "";
+      ? source + " flat " + usd(baseline.price) : proxy || focused === "baseline" ? source : "";
   }
   // Keep the eight model icons and baseline legible on a phone.
   const lane = shown.length ? Math.min(edge - 110, Math.max(60, shown.length * (small ? 20 : 19))) : 0;
@@ -726,9 +762,7 @@ $("chart").onclick = (e) => {
   const id = e.target.dataset.pick || e.target.closest("[data-agent]")?.dataset.agent;
   if (id) toggleAgent(id);
 };
-$("older").onclick = () => { historyOffset += historyPageSize; renderHistory(); };
-$("newer").onclick = () => { historyOffset = Math.max(0, historyOffset - historyPageSize); renderHistory(); };
-tableViewport.onclick = (e) => {
+$("winners").onclick = tableViewport.onclick = (e) => {
   const button = e.target.closest("button[data-day]");
   if (!button) return;
   selectDay(button.dataset.day, $("lineup").value);
@@ -743,7 +777,6 @@ $("more").onclick = () => {
 };
 $("lineup").onchange = () => {
   limit = 10;
-  historyOffset = 0;
   const key = $("lineup").value;
   const records = historyRows.filter((r) => lineupKey(r) === key);
   selectDay((records.find((r) => r.trade_date === row?.trade_date) || records[0]).trade_date, key);
