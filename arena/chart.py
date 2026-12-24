@@ -60,6 +60,16 @@ def _fmt_range_1d(mu: float, sigma: float) -> str:
     return f"{lo:+.1f} to {hi:+.1f}"
 
 
+def _fmt_range_2d(mu: float, sigma: float) -> str:
+    lo = round(float(mu) - float(sigma), 2)
+    hi = round(float(mu) + float(sigma), 2)
+    if abs(lo) < 1e-9:
+        lo = 0.0
+    if abs(hi) < 1e-9:
+        hi = 0.0
+    return f"{lo:+.2f} to {hi:+.2f}"
+
+
 def _build_daily_rows(
     record: dict[str, Any],
     slots: Sequence[dict[str, Any]],
@@ -151,7 +161,7 @@ def _render_daily_png(
     ax.text(
         pm_pct,
         n_rows - 0.22,
-        f"Pre-market {_fmt_signed_1d(pm_pct)}",
+        f"Pre-market {_fmt_signed_2d(pm_pct)}",
         color=PREMKT_COLOR,
         fontsize=9.5,
         fontweight="bold",
@@ -219,9 +229,9 @@ def _render_daily_png(
             va="center",
         )
 
-        # Right callout outside axes
-        call_str = f"{_fmt_signed_1d(r['mu'])}"
-        range_str = f"({_fmt_range_1d(r['mu'], r['sigma'])})"
+        # Right callout outside axes (2-decimal point estimate so dot position & label match exactly)
+        call_str = f"{_fmt_signed_2d(r['mu'])}"
+        range_str = f"({_fmt_range_2d(r['mu'], r['sigma'])})"
         if is_settled:
             hit = bool(r["in_1sigma"])
             status_txt = "IN RANGE ✓" if hit else "MISSED ✗"
@@ -232,7 +242,7 @@ def _render_daily_png(
                 f"{call_str}  {range_str}",
                 transform=ax.get_yaxis_transform(),
                 color=TEXT_PRIMARY,
-                fontsize=10.8,
+                fontsize=10.2,
                 fontweight="bold",
                 ha="left",
                 va="center",
@@ -243,7 +253,7 @@ def _render_daily_png(
                 status_txt,
                 transform=ax.get_yaxis_transform(),
                 color=status_color,
-                fontsize=10.2,
+                fontsize=10.0,
                 fontweight="bold",
                 ha="left",
                 va="center",
@@ -255,7 +265,7 @@ def _render_daily_png(
                 call_str,
                 transform=ax.get_yaxis_transform(),
                 color=TEXT_PRIMARY,
-                fontsize=12.5,
+                fontsize=12.2,
                 fontweight="bold",
                 ha="left",
                 va="center",
@@ -263,10 +273,10 @@ def _render_daily_png(
             ax.text(
                 1.03,
                 y - 0.17,
-                f"range {_fmt_range_1d(r['mu'], r['sigma'])}",
+                f"range {_fmt_range_2d(r['mu'], r['sigma'])}",
                 transform=ax.get_yaxis_transform(),
                 color=TEXT_MUTED,
-                fontsize=9.8,
+                fontsize=9.4,
                 ha="left",
                 va="center",
             )
@@ -277,7 +287,7 @@ def _render_daily_png(
         ax.text(
             actual_pct,
             -0.56,
-            f"SPY CLOSED {_fmt_signed_1d(actual_pct)}",
+            f"SPY CLOSED {_fmt_signed_2d(actual_pct)}",
             color=BG_COLOR,
             fontsize=9.8,
             fontweight="bold",
@@ -294,7 +304,7 @@ def _render_daily_png(
     # Header & Footer
     if is_settled and actual_pct is not None:
         title = f"NextClose · Day {day_num} Result"
-        subtitle = f"{trade_date}  ·  SPY closed {_fmt_signed_1d(actual_pct)}  (pre-market was {_fmt_signed_1d(pm_pct)})"
+        subtitle = f"{trade_date}  ·  SPY closed {_fmt_signed_2d(actual_pct)}  (pre-market was {_fmt_signed_2d(pm_pct)})"
         footer = "Actual SPY close vs. 9:10 AM ET AI forecast ranges  ·  Not financial advice"
     else:
         title = f"NextClose · Day {day_num}"
@@ -335,8 +345,11 @@ def write_evening_chart_png(
 def write_weekly_cumulative_png(
     week_summary: dict[str, Any],
     drafts_dir: Path,
+    *,
+    out_filename: str | None = None,
+    title_override: str | None = None,
 ) -> Path:
-    """Export `drafts/week-NN-cumulative.png` (mobile-readable weekly & baseline comparison)."""
+    """Export `drafts/week-NN-cumulative.png` (or custom replay filename) at 1200x675."""
     week_num = int(week_summary["week_number"])
     start_date = week_summary["start_date"]
     end_date = week_summary["end_date"]
@@ -439,7 +452,7 @@ def write_weekly_cumulative_png(
     fig.text(
         0.04,
         0.915,
-        f"NextClose · Week {week_num} Standings",
+        title_override or f"NextClose · Week {week_num} Standings",
         color=TEXT_PRIMARY,
         fontsize=18.5,
         fontweight="bold",
@@ -449,7 +462,7 @@ def write_weekly_cumulative_png(
     fig.text(
         0.04,
         0.845,
-        f"{start_date} to {end_date} ({n_days} trading days)  ·  SPY this week: {_fmt_signed_1d(spy_week_pct)}",
+        f"{start_date} to {end_date} ({n_days} trading days)  ·  SPY period return: {_fmt_signed_2d(spy_week_pct)}",
         color=TEXT_MUTED,
         fontsize=11.0,
         ha="left",
@@ -475,7 +488,7 @@ def write_weekly_cumulative_png(
         va="bottom",
     )
 
-    out_path = drafts_dir / f"week-{week_num:02d}-cumulative.png"
+    out_path = drafts_dir / (out_filename or f"week-{week_num:02d}-cumulative.png")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=PNG_DPI, facecolor=BG_COLOR)
     plt.close(fig)
