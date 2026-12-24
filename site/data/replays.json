@@ -858,5 +858,81 @@
       }
     },
     "mode": "replay"
+  },
+  {
+    "trade_date": "2026-12-24",
+    "prior_spy_close": 734.44,
+    "market_session": "half_day_1300_et",
+    "lineup": "Flagships",
+    "premarket_source": "historical_open_gap_proxy",
+    "prompt_version": "s1-v2.2-nextclose",
+    "premarket_flat_baseline": {
+      "mu_pct": 0.2968,
+      "sigma_pct": 0.9877,
+      "sigma_source": "vix_1d_implied",
+      "crps": 0.326467
+    },
+    "status": "SETTLED",
+    "actual_close": 740.23,
+    "actual_pct_change": 0.7884,
+    "predictions": {
+      "claude": {
+        "mu_pct": 0.28,
+        "sigma_pct": 0.48,
+        "reason": "SPY is indicated +0.30% premarket after a +0.79% day with VIX down to 15.68; an empty calendar and 1 PM holiday close argue for a tighter range than the 0.99% implied.",
+        "model_id": "anthropic/claude-opus-5.6",
+        "crps": 0.308959
+      },
+      "deepseek": {
+        "mu_pct": 0.25,
+        "sigma_pct": 0.75,
+        "reason": "Pre-market gap +0.30%, VIX 1-day move 0.99%, half-day low volume; expect modest drift with reduced uncertainty.",
+        "model_id": "deepseek/deepseek-v4-pro-0813",
+        "crps": 0.323167
+      },
+      "gemini": {
+        "mu_pct": 0.34,
+        "sigma_pct": 0.65,
+        "reason": "SPY pre-market is +0.30% amid US-China trade truce news and VIX at 15.68 (-9.6%); 1:00 PM ET holiday half-day session with empty calendar dampens expected volatility.",
+        "model_id": "google/gemini-4-carbon",
+        "crps": 0.270635
+      },
+      "glm": {
+        "mu_pct": 0.25,
+        "sigma_pct": 0.75,
+        "reason": "Positive premarket gap (+0.30%), VIX 1-day implied ±0.99% and holiday half-day session suggest modest upside with slightly reduced volatility.",
+        "model_id": "z-ai/glm-5.4",
+        "crps": 0.323167
+      },
+      "gpt": {
+        "mu_pct": 0.34,
+        "sigma_pct": 0.48,
+        "reason": "SPY's 0.30% premarket gain and trade truce support modest upside, while the holiday half-day, empty calendar and falling VIX favor lower volatility.",
+        "model_id": "openai/gpt-6.3-astra",
+        "crps": 0.268113
+      },
+      "grok": {
+        "mu_pct": 0.28,
+        "sigma_pct": 0.78,
+        "reason": "Half-day close with a +0.30% gap proxy, VIX-implied ±0.99% full-day move, no events, and a mild positive holiday drift.",
+        "model_id": "x-ai/grok-4.7",
+        "crps": 0.309992
+      },
+      "kimi": {
+        "mu_pct": 0.34,
+        "sigma_pct": 0.48,
+        "reason": "SPY's +0.30% premarket gap and upbeat risk tone support mild gains, while the 1 PM close argues for volatility well below the 0.99% full-day VIX move.",
+        "model_id": "moonshotai/kimi-k3.1-pro",
+        "crps": 0.268113
+      },
+      "meta": {
+        "mu_pct": 0.28,
+        "sigma_pct": 0.85,
+        "reason": "Premarket +0.30% and positive AI/trade headlines support drift, but half-day session tempers VIX 0.99% and 1.33% realized vol, widening uncertainty.",
+        "model_id": "meta/muse-wonder",
+        "crps": 0.316461
+      }
+    },
+    "mode": "replay"
   }
 ]

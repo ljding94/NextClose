@@ -439,7 +439,8 @@ function draw() {
     key.lastElementChild.textContent = baseline && !focused
       ? source + " baseline " + usd(baseline.price) : proxy || focused === "baseline" ? source : "";
   }
-  const lane = models.length ? Math.min(w * 0.26, Math.max(60, models.length * 19)) : 0;
+  // Keep the eight model icons and baseline legible on a phone.
+  const lane = shown.length ? Math.min(edge - 100, Math.max(60, shown.length * (small ? 15 : 19))) : 0;
   const end = edge - lane;
   const values = points.map((p) => p[1]);
   if (quote != null) values.push(quote);
@@ -465,7 +466,7 @@ function draw() {
   let s = `<defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="${stroke}" stop-opacity=".18"/><stop offset="1" stop-color="${stroke}" stop-opacity=".006"/></linearGradient></defs>`;
   if (span === "1D") {
     s += `<rect x="${left}" y="${top}" width="${x(570) - left}" height="${bottom - top}" fill="#f6f8fa"/>`;
-    s += label((left + x(570)) / 2, 16, "Pre-market");
+    if (x(570) > 72) s += label((left + x(570)) / 2, 16, "Pre-market");
     s += line(x(570), top, x(570), bottom, 'stroke-dasharray="4 4"');
     const ticks = end < 126 ? [240, closeMinute] : small
       ? [240, 570, closeMinute]
@@ -544,7 +545,7 @@ function draw() {
     const r = Math.min(14, lane / (shown.length * 2.2)),
       a = y(p.high),
       b = y(p.low);
-    if (r < 6) {
+    if (r < 5) {
       s += `<g data-agent="${id}"><path d="M${cx} ${a}V${b}" stroke="${color}" stroke-width="2" opacity=".55"/>
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"/></g>`;
       return;
