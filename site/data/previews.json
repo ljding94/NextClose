@@ -1,0 +1,88 @@
+[
+  {
+    "day_number": 1,
+    "trade_date": "2026-12-24",
+    "prior_close_date": "2026-12-23",
+    "cutoff_et": "2026-12-23 19:57 ET",
+    "cutoff_utc": "2026-12-24T00:57:50Z",
+    "packet_sha256": "003bf528e8640c3b0641d235d540add9648f8911962922f44e0f6055a40b5ee8",
+    "prior_spy_close": 734.44,
+    "prior_spy_pct_change": 0.7877,
+    "premarket_pct": 0.0032,
+    "premarket_source": "yfinance:SPY_prepost",
+    "realized_vol_20d_pct": 1.3167,
+    "status": "UNSCORED",
+    "actual_close": null,
+    "actual_pct_change": null,
+    "actual_direction": null,
+    "premarket_flat_baseline": {
+      "mu_pct": 0.0032,
+      "sigma_pct": 1.3167,
+      "crps": null,
+      "in_1sigma": null
+    },
+    "predictions": {
+      "gemini": {
+        "display_name": "Gemini",
+        "model_id": "google/gemini-helium",
+        "color": "#4285F4",
+        "mu_pct": 0.15,
+        "sigma_pct": 0.95,
+        "implied_p_up": 0.56273,
+        "implied_direction": "UP",
+        "reason": "SPY is flat premarket (+0.00%) with mixed ETFs (QQQ -0.17%, IWM +0.11%), Nikkei -0.73%, VIX down to 15.68, and an empty calendar supporting a mild, low-vol year-end drift.",
+        "crps": null,
+        "abs_error_pct": null,
+        "in_1sigma": null,
+        "directional_outcome": "PENDING"
+      },
+      "gpt": {
+        "display_name": "GPT",
+        "model_id": "openai/gpt-6.2-sol",
+        "color": "#10A37F",
+        "mu_pct": 0.08,
+        "sigma_pct": 0.79,
+        "implied_p_up": 0.54033,
+        "implied_direction": "UP",
+        "reason": "SPY is flat after hours and ETF signals are mixed, while higher futures and a lower VIX favor a small gain in the holiday session.",
+        "crps": null,
+        "abs_error_pct": null,
+        "in_1sigma": null,
+        "directional_outcome": "PENDING"
+      },
+      "grok": {
+        "display_name": "Grok",
+        "model_id": "x-ai/grok-4.7",
+        "color": "#F59E0B",
+        "mu_pct": 0.12,
+        "sigma_pct": 0.78,
+        "implied_p_up": 0.561134,
+        "implied_direction": "UP",
+        "reason": "Flat SPY premarket (+0.003%), QQQ -0.17%, VIX 15.68 (-9.6%), and a chips/trade-deal rally headline imply a small Christmas Eve gain with subdued holiday volatility.",
+        "crps": null,
+        "abs_error_pct": null,
+        "in_1sigma": null,
+        "directional_outcome": "PENDING"
+      },
+      "claude": {
+        "display_name": "Claude",
+        "model_id": "anthropic/claude-sonnet-5.6",
+        "color": "#D97757",
+        "mu_pct": 0.08,
+        "sigma_pct": 0.38,
+        "implied_p_up": 0.583372,
+        "implied_direction": "UP",
+        "reason": "Flat SPY premarket (+0.00%), VIX down to 15.7 and a thin Christmas Eve half-day point to a quiet session with a slight holiday upward drift.",
+        "crps": null,
+        "abs_error_pct": null,
+        "in_1sigma": null,
+        "directional_outcome": "PENDING"
+      }
+    },
+    "mode": "preview",
+    "created_at_utc": "2026-12-24T00:57:55Z",
+    "prompt_version": "s1-v2-nextclose",
+    "source_commit": "1733849",
+    "market_session": "half_day_1300_et"
+  }
+]

@@ -49,7 +49,7 @@ const dateText = (d, year = false) =>
 const clock = (m) => Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
 const icon = (file) => `<img src="icons/${file}.svg" alt="">`;
 let feed = { daily: [], intraday: [], halfDays: [], stale: [] };
-let historyRows = [],
+let previews = [], historyRows = [],
   days = [],
   selected = null,
   selectedLineup = null,
@@ -60,6 +60,7 @@ let row, closeMinute, points, prior, quote, usingDaily;
 let loading = false;
 
 function baselineReason(record) {
+  if (record.mode === "preview") return "The baseline holds the prior evening’s SPY price through the close. The range uses recent daily volatility.";
   let assumption = "The baseline assumes SPY keeps its 9:10 a.m. pre-market move through the close.";
   if (record.premarket_source === "historical_open_gap_proxy") {
     assumption = "This replay uses the opening gap as a proxy for the pre-market move. The baseline assumes SPY closes at its opening price.";
@@ -94,7 +95,7 @@ async function refresh() {
   loading = true;
   $("refresh").disabled = true;
   try {
-    const [data, scores, archived] = await Promise.allSettled([
+    const [data, scores, archived, previewData] = await Promise.allSettled([
       read("/api/market").catch(async () => {
         if (feed.intraday.length) return { ...feed, saved: true };
         return read("data/market.json");
@@ -102,7 +103,9 @@ async function refresh() {
       read("data/scoreboard.json"),
       read("/api/replays").then((rows) => rows.length ? rows : read("data/replays.json"))
         .catch(() => read("data/replays.json")),
+      read("data/previews.json"),
     ]);
+    if (Array.isArray(previewData.value)) previews = previewData.value;
     if (data.value) feed = data.value;
     else feed.stale = ["daily", "intraday"];
     if (scores.value?.models) roster = new Map(scores.value.models.map(m => [m.id, m]));
@@ -118,7 +121,7 @@ async function refresh() {
       historyRows = [...records.values()].sort((a, b) => b.trade_date.localeCompare(a.trade_date));
     }
     days = [
-      ...new Set([feed.day, ...historyRows.map((r) => r.trade_date), ...feed.daily.map((r) => r[0])]),
+      ...new Set([feed.day, ...previews.map(r => r.trade_date), ...historyRows.map((r) => r.trade_date), ...feed.daily.map((r) => r[0])]),
     ]
       .filter(Boolean)
       .sort()
@@ -151,7 +154,7 @@ function render() {
   $("next").disabled = !day || days.indexOf(day) <= 0;
   const matches = historyRows.filter((r) => r.trade_date === day);
   row = (selected && matches.find(r => lineupKey(r) === selectedLineup)) ||
-    matches.find(r => r.mode === "live") || matches[0];
+    matches.find(r => r.mode === "live") || matches[0] || previews.find(r => r.trade_date === day);
   forecasters = catalog.filter(([id]) => id === "baseline" ||
     (row ? row.predictions?.[id] : roster.has(id)));
   closeMinute = row?.market_session === "half_day_1300_et" || feed.halfDays.includes(day) ? 780 : 960;
@@ -220,8 +223,8 @@ function render() {
   $("source").textContent = source.join(" · ") || "Waiting for prices";
   $("proxy-note").hidden = row?.premarket_source !== "historical_open_gap_proxy";
   $("mode").classList.toggle("live", row?.mode === "live");
-  $("mode").textContent = { live:"9:10 ET", replay: "Replay", mock: "Mock", mixed: "Mixed" }[row?.mode] || "";
-  $("forecast-title").textContent = row?.mode === "replay" ? "Closing forecasts" : "Pre-market forecasts";
+  $("mode").textContent = { preview:"Preview", live:"9:10 ET", replay: "Replay", mock: "Mock", mixed: "Mixed" }[row?.mode] || "";
+  $("forecast-title").textContent = ["preview", "replay"].includes(row?.mode) ? "Closing forecasts" : "Pre-market forecasts";
   document.querySelector(".explain").textContent = row ? "±1σ range · ~68%" : "";
   renderAgents();
   draw();
@@ -247,6 +250,13 @@ function renderAgents() {
     (feed.status === "Market closed" ? "No forecasts were published for this session." :
       "Waiting for the morning forecasts. The data cutoff is 9:10 a.m. ET.") : "";
 
+  if (row?.mode === "preview") {
+    $("availability").hidden = false;
+    const time = new Date(row.created_at_utc).toLocaleString("en-US", {
+      timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+    });
+    $("availability").textContent = "Generated " + time + " ET with the original four models. Excluded from Season 1 standings.";
+  }
   const activeSlot = document.activeElement?.dataset.slot;
   $("agents").innerHTML =
     available
@@ -348,7 +358,7 @@ function renderHistory() {
   const picker = $("lineup");
   picker.replaceChildren(...options);
   picker.hidden = groups.size < 2;
-  if (row) picker.value = lineupKey(row);
+  if (row && groups.has(lineupKey(row))) picker.value = lineupKey(row);
   const records = groups.get(picker.value) || [];
   const methods = catalog.filter(([id]) => id === "baseline" || records[0]?.predictions?.[id]);
   const results = records.map(record => scoreDay(record, methods));
@@ -414,9 +424,9 @@ function draw() {
   const key = $("forecast-key");
   key.hidden = !overlay;
   if (overlay) {
-    const kind = proxy || row.mode === "replay" ? "Replay" :
+    const kind = row.mode === "preview" ? "Prior evening" : proxy || row.mode === "replay" ? "Replay" :
       row.mode === "mock" ? "Mock" : row.mode === "mixed" ? "Mixed" : "Pre-market";
-    const source = proxy ? "Opening gap proxy" :
+    const source = row.mode === "preview" ? "Prior evening" : proxy ? "Opening gap proxy" :
       row.premarket_source === "unavailable_flat_fallback" ? "Previous close" :
       row.premarket_source === "yfinance:ES=F_fallback" ? "Futures proxy" : "Pre-market";
     const [id, name, , color] = shown[0];
@@ -496,7 +506,7 @@ function draw() {
   }
   if (overlay) {
     // Draw constant closing estimates from the cutoff, never a synthetic price path.
-    const start = x(proxy ? 570 : 550);
+    const start = x(row.mode === "preview" ? 240 : proxy ? 570 : 550);
     for (const [id, , , color] of shown) {
       const cy = y(forecast(row, id).price);
       const strong = focused || id === "baseline";
