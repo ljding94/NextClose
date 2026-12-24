@@ -67,7 +67,7 @@ The results table highlights the closest return estimate in green and the lowest
 
 The dashboard reads the morning predictions from the scoreboard, including pending sessions. During the day only the market quote changes. The right-hand rows compare the frozen ranges on one scale. An arrow at either end means SPY is outside the displayed scale. Select a model to isolate its range and read the reasoning. A second prediction run cannot replace a saved live session.
 
-The local server reads the flagship replay from `/api/replays`. Static hosting uses `site/data/replays.json`. Unpublished forecasts are left blank. The dashboard never calls a model. Intraday prices require the local market API.
+The local server reads the flagship replay from `/api/replays`. Static hosting uses `site/data/replays.json`. Unpublished forecasts are left blank. The dashboard never calls a model. Cloudflare Workers serves intraday prices at `/api/market` in production. A dated snapshot is shown if the feed fails.
 
 Agent logos from [Lobe Icons](https://github.com/lobehub/lobe-icons), version 1.107.0, [MIT license](site/icons/LICENSE.txt).
 
@@ -81,7 +81,7 @@ python3 -m unittest discover -s tests -v
 
 ## Historical flagship replay, December 10–23, 2026
 
-The dashboard compares **80 forecasts across 10 completed sessions**, with one baseline per day. Each model received the same frozen packet for a given date, including the same headlines, and the same `s1-v2.2-nextclose` prompt. The replay uses the 9:30 a.m. opening price as a proxy for the 9:10 a.m. quote. These retrospective results cannot establish live pre-market performance.
+The original replay compared **80 forecasts across 10 completed sessions**, with one baseline per day. Each model received the same frozen packet for a given date, including the same headlines, and the same `s1-v2.2-nextclose` prompt. The replay uses the 9:30 a.m. opening price as a proxy for the 9:10 a.m. quote. These retrospective results cannot establish live pre-market performance.
 
 | Method | Mean CRPS ↓ | Closest days ↑ | Lowest CRPS days ↑ |
 |---|---:|---:|---:|
@@ -106,7 +106,7 @@ The closest-day counts include ties. GPT and Claude finished less than 0.0001 pe
 | Failed DeepSeek attempts | 7 | $0.05998108 |
 | **Total** | **87** | **$1.04608953** |
 
-The expansion cost **$0.41588313** including failures. Seven DeepSeek attempts used all 2,048 completion tokens on reasoning. The successful retries on December 10, 14, 15, 17, 18, 21 and 23 used an 8,192-token limit. All other forecasts used the 2,048-token limit. This exception affects comparability. The live configuration remains unchanged.
+The expansion cost **$0.41588313** including failures. Seven DeepSeek attempts used all 2,048 completion tokens on reasoning. The successful retries on December 10, 14, 15, 17, 18, 21 and 23 used an 8,192-token limit. All other forecasts used the 2,048-token limit. This exception affects comparability. The December 24 replay added eight forecasts at an 8,192-token ceiling for $0.0923114. The dashboard now covers 11 replay dates and 88 forecasts. The original four-model preview is separate from scored runs.
 
 ### Rebuild the static replay without model calls
 
@@ -120,9 +120,18 @@ The export writes only dashboard fields and scores to `site/data/replays.json`. 
 
 ---
 
+## Scheduled production runs
+
+[NextClose daily](https://github.com/ljding94/NextClose/actions/workflows/daily.yml) runs on `main` in America/New_York time. GitHub stores `OPENROUTER_API_KEY` as an Actions secret. The job skips weekends and exchange holidays.
+
+- The 8:47 a.m. job prepares the runner and waits for 9:10 a.m. ET. It uses completed five-minute bars through the cutoff, prior international closes and timestamp-filtered news. A delayed job must start model requests before 9:20 and finish before 9:30. The first saved forecast for a date is final.
+- The 4:15 p.m. job settles pending records with adjusted SPY closes, including on early-close days. A 5:45 p.m. job retries missing settlements. Neither job makes model calls.
+- Successful changes to packets, forecasts and the scoreboard are pushed to GitHub for Cloudflare deployment. GitHub scheduling and deployment can introduce delays. The workflow fails if a required close is missing or an eight-model forecast is incomplete.
+- In **Run workflow**, choose **check** to test the pipeline, Git access, model catalog, credentials and SPY history without paid inference. **forecast** and **settle** use the production time and duplicate guards. A failed paid invocation can incur charges before the full result is saved.
+
 ## Live Daily Loop (OpenRouter + Market Data)
 
-1. The pinned OpenRouter lineup in `config/models.json` is GPT-6.3 Astra, Claude Opus 5.6, Gemini 4 Carbon, Grok 4.7, DeepSeek V4 Pro (0813), Kimi K3.1 Pro, GLM 5.4 and Meta Muse Wonder. Each model receives one shared packet per trading day with a 2,048-token completion limit and low reasoning effort. The baseline uses no model tokens. Historical forecasts retain the model IDs recorded when they ran.
+1. The pinned OpenRouter lineup in `config/models.json` is GPT-6.3 Astra, Claude Opus 5.6, Gemini 4 Carbon, Grok 4.7, DeepSeek V4 Pro (0813), Kimi K3.1 Pro, GLM 5.4 and Meta Muse Wonder. Each model receives one shared packet per trading day with an 8,192-token completion limit and low reasoning effort. The baseline uses no model tokens. Historical forecasts retain the model IDs recorded when they ran.
 2. Export API keys (never commit `.env` files):
 
 ```bash
