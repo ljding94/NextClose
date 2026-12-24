@@ -19,6 +19,7 @@ import requests
 
 from arena.calendar_utils import (
     latest_trading_day_on_or_before,
+    market_session_type,
     previous_trading_day,
     recent_trading_days,
 )
@@ -280,6 +281,16 @@ def compute_realized_vol_20d(
     variance = sum((r - mean_r) ** 2 for r in rets) / (len(rets) - 1)
     vol = math.sqrt(max(0.0, variance))
     return round(max(vol, floor_pct), 4)
+
+
+def compute_vix_1d_implied(vix_close: float | None) -> float | None:
+    """Convert annualized VIX index level into 1-day implied +/-1-sigma % move (VIX / sqrt(252))."""
+    if vix_close is None:
+        return None
+    val = float(vix_close)
+    if not math.isfinite(val) or val <= 0:
+        return None
+    return round(val / math.sqrt(252.0), 4)
 
 
 def _fetch_spy_via_yfinance(
@@ -971,10 +982,19 @@ def assemble_packet(
 
     prior_bar = spy_history[-1]
     realized_vol = compute_realized_vol_20d(spy_history)
+    session_flag = market_session_type(trade_date)
+
+    # Compute VIX 1-day implied +/-1-sigma % move (VIX / sqrt(252)) and attach to macro & top level
+    macro_copy: dict[str, dict[str, Any]] = {k: dict(v) for k, v in macro.items()}
+    vix_close = (macro_copy.get("VIX") or {}).get("close")
+    vix_1d_implied = compute_vix_1d_implied(vix_close)
+    if "VIX" in macro_copy:
+        macro_copy["VIX"]["vix_1d_implied_pct"] = vix_1d_implied
 
     payload: dict[str, Any] = {
         "brand": "NextClose",
         "trade_date": trade_date.isoformat(),
+        "market_session": session_flag,
         "prior_close_date": prior_bar["date"],
         "cutoff_et": cutoff_et_label,
         "cutoff_utc": format_utc_iso(cutoff_utc),
@@ -982,12 +1002,14 @@ def assemble_packet(
         "target_metric": "close_to_close_pct",
         "settlement_basis": "adjusted_close",
         "spy_prior_close": prior_bar,
+        "vix_1d_implied_pct": vix_1d_implied,
+        "trailing_20d_vol_pct": realized_vol,
         "realized_vol_20d_pct": realized_vol,
         "spy_premarket": spy_premarket,
         "spy_history": spy_history,
         "international": international,
         "premarket_etfs": premarket_etfs,
-        "macro": macro,
+        "macro": macro_copy,
         "today_calendar": today_calendar,
         "headlines": headlines,
     }

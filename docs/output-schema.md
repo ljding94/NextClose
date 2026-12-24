@@ -9,8 +9,10 @@ This document defines the JSON, PNG, and plain-word X draft artifacts produced b
 Frozen at `09:10 ET` (`cutoff_utc`) on `trade_date` after 8:30 AM ET macro releases and before the 9:30 AM ET cash open.
 
 - **`packet_sha256`**: SHA-256 hex digest of `canonical_json(payload)`.
+- **`payload.market_session`**: `"regular_1600_et"` or `"half_day_1300_et"` (e.g., Dec 24, Black Friday, July 3).
+- **`payload.vix_1d_implied_pct`**: `round(vix_close / sqrt(252), 4)` (1-day implied ±1σ % move; `null` if VIX unavailable).
+- **`payload.trailing_20d_vol_pct`** (also `realized_vol_20d_pct`): Trailing 20-day sample std dev of `SPY` Close-to-Close % returns (floored at `0.20%`).
 - **`payload.spy_history`**: Last 20 completed NYSE trading days (ending on `prior_close_date`) of split-adjusted `SPY` closes & daily % changes.
-- **`payload.realized_vol_20d_pct`**: Trailing 20-day sample std dev of `SPY` Close-to-Close % returns (floored at `0.20%`).
 - **`payload.spy_premarket`**: `{"prior_close", "premarket_price", "premarket_pct", "premarket_source", "snapshot_utc"}`.
 - **`payload.international`**: Overnight indices (`^N225` Nikkei, `^GDAXI` DAX).
 - **`payload.premarket_etfs`**: `QQQ`, `IWM`, `TLT` prior close + pre-market % moves (`<= cutoff_utc`).
@@ -101,9 +103,9 @@ Consumed directly by `site/app.js`. Top-level fields:
 - `latest`: Latest session metadata + all 4 models' `mu_pct`, `sigma_pct`, `implied_p_up`, `implied_direction`, `reason`, and settlement metrics.
 - `models`: Ranked ascending by `mean_crps` (with `crpss`, `mae_pct`, `coverage_1sigma`, `mean_sigma_pct`, `directional_hit_rate`, `dir_wins`, `dir_losses`, `dir_excluded`, `streak_label`).
 - `baselines`:
-  1. `premarket_flat` ("Pre-market holds flat", primary baseline): `mu = premarket_pct`, `sigma = max(realized_vol_20d_pct, 0.20)`.
-  2. `always_up` ("Always Up (+0.04%)"): `mu = +0.04`, `sigma = max(realized_vol_20d_pct, 0.20)`.
-  3. `same_as_yesterday` ("Same as Yesterday"): `mu = prior_spy_pct_change`, `sigma = max(realized_vol_20d_pct, 0.20)`.
+  1. `premarket_flat` ("Pre-market holds flat", primary baseline): `mu = premarket_pct`, `sigma = VIX / sqrt(252)` (fallback: `trailing_20d_vol_pct`, floor `0.20%`; records `sigma_source`).
+  2. `always_up` ("Always Up (+0.04%)"): `mu = +0.04`, same volatility anchor (`sigma_source`).
+  3. `same_as_yesterday` ("Same as Yesterday"): `mu = prior_spy_pct_change`, same volatility anchor (`sigma_source`).
 - `cumulative_crps_series`: Day-by-day running mean CRPS for all 4 models + `premarket_flat`.
 - `history`: Newest-first session rows powering both the history table and the interactive daily error-bar chart selector.
 

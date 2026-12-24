@@ -8,6 +8,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+from arena.calendar_utils import is_half_day, is_holiday, market_session_type
 from arena.data_packet import (
     MASSIVE_BASE_URL,
     MASSIVE_MIN_SPACING_SECONDS,
@@ -17,6 +18,7 @@ from arena.data_packet import (
     compute_cutoff_utc,
     compute_packet_sha256,
     compute_realized_vol_20d,
+    compute_vix_1d_implied,
     fetch_spy_history,
     filter_and_deduplicate_headlines,
     load_packet,
@@ -150,9 +152,31 @@ class TestDataPacket(unittest.TestCase):
         for h in kept:
             self.assertLessEqual(h["published_utc"], "2026-01-09T14:10:00Z")
 
-    def test_realized_vol_20d_floor(self) -> None:
+    def test_realized_vol_20d_floor_and_vix_1d_implied_and_half_day_flags(self) -> None:
         flat_bars = [{"date": f"2026-01-{i:02d}", "close": 600.0, "pct_change": 0.0} for i in range(1, 10)]
         self.assertEqual(compute_realized_vol_20d(flat_bars), 0.20)
+
+        # VIX 1-day implied move: 15.68 / sqrt(252) = 0.9877%
+        self.assertAlmostEqual(compute_vix_1d_implied(15.68), 0.9877, places=4)
+        self.assertIsNone(compute_vix_1d_implied(None))
+        self.assertIsNone(compute_vix_1d_implied(0.0))
+
+        # NYSE holiday and half-day session flags
+        self.assertTrue(is_holiday(date(2026, 12, 25)))
+        self.assertTrue(is_holiday(date(2026, 1, 1)))
+        self.assertEqual(market_session_type(date(2026, 12, 25)), "closed_holiday")
+        self.assertTrue(is_half_day(date(2026, 12, 24)))
+        self.assertEqual(market_session_type(date(2026, 12, 24)), "half_day_1300_et")
+        self.assertEqual(market_session_type(date(2026, 1, 9)), "regular_1600_et")
+
+        # Packet for 2026-12-24 includes half_day_1300_et and vix_1d_implied_pct
+        pkt = build_daily_packet(date(2026, 12, 24), mock=True)
+        self.assertEqual(pkt["payload"]["market_session"], "half_day_1300_et")
+        self.assertIsNotNone(pkt["payload"]["vix_1d_implied_pct"])
+        self.assertEqual(
+            pkt["payload"]["macro"]["VIX"]["vix_1d_implied_pct"],
+            pkt["payload"]["vix_1d_implied_pct"],
+        )
 
     def test_massive_client_bearer_utc_labels_and_rate_spacing(self) -> None:
         resp1 = _FakeResponse(

@@ -196,6 +196,37 @@ class TestNextClosePipeline(unittest.TestCase):
         self.assertIn("🎯 Closest: Claude (called +0.7%, missed its range)", post_same)
         self._assert_no_jargon_or_links(post_same, "evening_closest")
 
+    def test_holiday_and_weekend_skip_zero_api_calls(self) -> None:
+        # Christmas Day (2026-12-25) and New Year's Day (2026-01-01) must exit 0 with zero files or API calls
+        for closed_date in ("2026-12-25", "2026-01-01", "2026-12-26"):
+            for cmd in ("predict", "score"):
+                with self.subTest(cmd=cmd, date=closed_date):
+                    code = main([cmd, "--live", "--date", closed_date, "--root", str(self.root)])
+                    self.assertEqual(code, 0)
+        self.assertFalse((self.root / "predictions").exists())
+        self.assertFalse((self.root / "data" / "packets").exists())
+
+    def test_half_day_predict_and_score_end_to_end(self) -> None:
+        self.assertEqual(
+            main(["predict", "--mock", "--date", "2026-12-24", "--root", str(self.root)]),
+            0,
+        )
+        pred = json.loads((self.root / "predictions" / "2026-12-24.json").read_text(encoding="utf-8"))
+        self.assertEqual(pred["market_session"], "half_day_1300_et")
+        self.assertIsNotNone(pred["vix_1d_implied_pct"])
+        self.assertEqual(pred["baseline_sigma_source"], "vix_1d_implied")
+
+        self.assertEqual(
+            main(["score", "--mock", "--date", "2026-12-24", "--root", str(self.root)]),
+            0,
+        )
+        settled = json.loads((self.root / "predictions" / "2026-12-24.json").read_text(encoding="utf-8"))
+        self.assertEqual(settled["settlement"]["status"], "SETTLED")
+        self.assertEqual(
+            settled["settlement"]["baseline_results"]["premarket_flat"]["sigma_source"],
+            "vix_1d_implied",
+        )
+
     def test_evening_settle_command_emits_png_and_plain_draft(self) -> None:
         self.assertEqual(
             main(["run", "--mock", "--date", "2026-01-09", "--root", str(self.root)]),

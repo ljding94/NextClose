@@ -15,8 +15,8 @@ Secondary metrics:
   - Derived Directional Hit Rate: sign(mu) == sign(y), excluding exact 0.00% actual
     or mu == 0.0.
 
-Anti-freebie baselines (all using trailing 20-day realized SPY close-to-close volatility,
-floored at 0.20%):
+Anti-freebie baselines (all anchored to VIX 1-day implied vol = VIX / sqrt(252) when
+available, falling back to trailing 20-day realized SPY volatility, floor 0.20%):
   1. premarket_flat ("Pre-market holds flat") — Primary baseline: mu = premarket_pct
   2. always_up ("Always Up / Historical Drift"): mu = +0.04%
   3. same_as_yesterday ("Same as Yesterday"): mu = prior_spy_pct_change
@@ -108,36 +108,54 @@ def evaluate_single_forecast(
     }
 
 
+def resolve_baseline_sigma(record: dict[str, Any]) -> tuple[float, str]:
+    """Return `(sigma_pct, sigma_source)`: VIX/sqrt(252) primary, trailing 20d vol fallback (floor 0.20%)."""
+    vix_1d = record.get("vix_1d_implied_pct")
+    if vix_1d is not None and float(vix_1d) > 0:
+        return round(max(float(vix_1d), SIGMA_FLOOR_PCT), 4), "vix_1d_implied"
+
+    trailing = (
+        record.get("trailing_20d_vol_pct")
+        if record.get("trailing_20d_vol_pct") is not None
+        else record.get("realized_vol_20d_pct")
+    )
+    sigma = max(float(trailing if trailing is not None else 0.90), SIGMA_FLOOR_PCT)
+    return round(sigma, 4), "trailing_20d_vol"
+
+
 def baseline_forecasts_for_record(record: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Construct the 3 anti-freebie continuous baseline forecasts for a trading day."""
-    sigma = max(float(record.get("realized_vol_20d_pct") or 0.90), SIGMA_FLOOR_PCT)
-    sigma = round(sigma, 4)
+    sigma, sigma_source = resolve_baseline_sigma(record)
 
     premarket_pct = round(float(record.get("premarket_pct") or 0.0), 4)
     prior_pct = record.get("prior_spy_pct_change")
     same_yest_mu = round(float(prior_pct), 4) if prior_pct is not None else 0.0
 
+    vol_label = "VIX/√252 implied 1d vol" if sigma_source == "vix_1d_implied" else "trailing 20d realized vol"
     specs = {
         "premarket_flat": {
             "display_name": "Pre-market holds flat",
             "model_id": "baseline/premarket-flat",
             "mu_pct": premarket_pct,
             "sigma_pct": sigma,
-            "note": "Primary baseline: mu = 9:10 AM ET pre-market SPY % move (0% intraday drift), sigma = 20d realized vol.",
+            "sigma_source": sigma_source,
+            "note": f"Primary baseline: mu = 9:10 AM ET pre-market SPY % move, sigma = {vol_label}.",
         },
         "always_up": {
             "display_name": "Always Up (+0.04%)",
             "model_id": "baseline/always-up",
             "mu_pct": ALWAYS_UP_DRIFT_PCT,
             "sigma_pct": sigma,
-            "note": "Historical equity drift baseline: mu = +0.04% daily, sigma = 20d realized vol.",
+            "sigma_source": sigma_source,
+            "note": f"Historical equity drift baseline: mu = +0.04% daily, sigma = {vol_label}.",
         },
         "same_as_yesterday": {
             "display_name": "Same as Yesterday",
             "model_id": "baseline/same-as-yesterday",
             "mu_pct": same_yest_mu,
             "sigma_pct": sigma,
-            "note": "Momentum baseline: mu = yesterday's SPY Close-to-Close % change, sigma = 20d realized vol.",
+            "sigma_source": sigma_source,
+            "note": f"Momentum baseline: mu = yesterday's SPY Close-to-Close % change, sigma = {vol_label}.",
         },
     }
     for entry in specs.values():
@@ -174,6 +192,7 @@ def settle_prediction_record(
         baseline_results[b_id] = {
             "mu_pct": b_pred["mu_pct"],
             "sigma_pct": b_pred["sigma_pct"],
+            "sigma_source": b_pred["sigma_source"],
             **res,
         }
 
@@ -272,21 +291,22 @@ def score_arena(
             "display_name": "Pre-market holds flat",
             "model_id": "baseline/premarket-flat",
             "color": "#94A3B8",
-            "note": "Primary baseline: mu = pre-market SPY % move, sigma = 20d realized vol (floor 0.20%).",
+            "note": "Primary baseline: mu = pre-market SPY % move, sigma = VIX/√252 implied 1d vol (fallback: 20d vol, floor 0.20%).",
         },
         "always_up": {
             "display_name": "Always Up (+0.04%)",
             "model_id": "baseline/always-up",
             "color": "#64748B",
-            "note": "Historical daily drift baseline: mu = +0.04%, sigma = 20d realized vol.",
+            "note": "Historical daily drift baseline: mu = +0.04%, sigma = VIX/√252 implied 1d vol (fallback: 20d vol).",
         },
         "same_as_yesterday": {
             "display_name": "Same as Yesterday",
             "model_id": "baseline/same-as-yesterday",
             "color": "#475569",
-            "note": "Momentum baseline: mu = yesterday's SPY % change, sigma = 20d realized vol.",
+            "note": "Momentum baseline: mu = yesterday's SPY % change, sigma = VIX/√252 implied 1d vol (fallback: 20d vol).",
         },
     }
+    baseline_sigma_sources: set[str] = set()
 
     cumulative_crps_series: list[dict[str, Any]] = []
     history_rows: list[dict[str, Any]] = []
@@ -383,11 +403,13 @@ def score_arena(
                 }
 
         pm_b = b_forecasts["premarket_flat"]
+        baseline_sigma_sources.add(pm_b["sigma_source"])
         pm_ev = b_res_map.get("premarket_flat") or {}
         history_rows.append(
             {
                 "day_number": rec.get("day_number"),
                 "trade_date": rec["trade_date"],
+                "market_session": rec.get("market_session", "regular_1600_et"),
                 "prior_close_date": rec.get("prior_close_date"),
                 "cutoff_et": rec.get("cutoff_et"),
                 "cutoff_utc": rec.get("cutoff_utc"),
@@ -396,6 +418,8 @@ def score_arena(
                 "prior_spy_pct_change": rec.get("prior_spy_pct_change"),
                 "premarket_pct": rec.get("premarket_pct"),
                 "premarket_source": rec.get("premarket_source"),
+                "vix_1d_implied_pct": rec.get("vix_1d_implied_pct"),
+                "trailing_20d_vol_pct": rec.get("trailing_20d_vol_pct", rec.get("realized_vol_20d_pct")),
                 "realized_vol_20d_pct": rec.get("realized_vol_20d_pct"),
                 "status": status,
                 "actual_close": st.get("actual_close"),
@@ -404,6 +428,7 @@ def score_arena(
                 "premarket_flat_baseline": {
                     "mu_pct": pm_b["mu_pct"],
                     "sigma_pct": pm_b["sigma_pct"],
+                    "sigma_source": pm_b["sigma_source"],
                     "crps": pm_ev.get("crps"),
                     "in_1sigma": pm_ev.get("in_1sigma"),
                 },
@@ -446,27 +471,32 @@ def score_arena(
     for idx, m in enumerate(models_list, start=1):
         m["rank"] = idx
 
+    agg_sigma_source = (
+        next(iter(baseline_sigma_sources))
+        if len(baseline_sigma_sources) == 1
+        else ("mixed" if baseline_sigma_sources else "vix_1d_implied")
+    )
     baselines_list: list[dict[str, Any]] = []
     for bid in baseline_ids:
         acc = baseline_acc[bid]
         meta = baseline_meta[bid]
-        baselines_list.append(
-            _build_entry_metrics(
-                entry_id=bid,
-                display_name=meta["display_name"],
-                kind="baseline",
-                model_id=meta["model_id"],
-                color=meta["color"],
-                crps_values=acc["crps"],
-                abs_errors=acc["abs_err"],
-                in_1sigma_flags=acc["in_1sigma"],
-                sigmas=acc["sigmas"],
-                dir_win_flags=acc["dir_wins"],
-                dir_excluded=acc["dir_excluded"],
-                baseline_mean_crps=pm_mean_crps,
-                note=meta["note"],
-            )
+        entry = _build_entry_metrics(
+            entry_id=bid,
+            display_name=meta["display_name"],
+            kind="baseline",
+            model_id=meta["model_id"],
+            color=meta["color"],
+            crps_values=acc["crps"],
+            abs_errors=acc["abs_err"],
+            in_1sigma_flags=acc["in_1sigma"],
+            sigmas=acc["sigmas"],
+            dir_win_flags=acc["dir_wins"],
+            dir_excluded=acc["dir_excluded"],
+            baseline_mean_crps=pm_mean_crps,
+            note=meta["note"],
         )
+        entry["sigma_source"] = agg_sigma_source
+        baselines_list.append(entry)
 
     mean_abs_move = (
         round(sum(realized_abs_moves) / len(realized_abs_moves), 4)

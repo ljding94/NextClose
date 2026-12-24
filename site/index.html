@@ -225,9 +225,9 @@
         <article class="method-card">
           <h3>4. Three Anti-Freebie Baselines</h3>
           <ul class="method-list">
-            <li><strong>Pre-market holds flat (Primary):</strong> <code>μ = pre-market %</code>, <code>σ = 20d vol</code>.</li>
-            <li><strong>Always Up (+0.04%):</strong> <code>μ = +0.04%</code> daily historical drift, <code>σ = 20d vol</code>.</li>
-            <li><strong>Same as Yesterday:</strong> <code>μ = prior day SPY %</code>, <code>σ = 20d vol</code>.</li>
+            <li><strong>Pre-market holds flat (Primary):</strong> <code>μ = pre-market %</code>, <code>σ = VIX / √252</code> (fallback: 20d vol).</li>
+            <li><strong>Always Up (+0.04%):</strong> <code>μ = +0.04%</code> daily historical drift, <code>σ = VIX / √252</code>.</li>
+            <li><strong>Same as Yesterday:</strong> <code>μ = prior day SPY %</code>, <code>σ = VIX / √252</code>.</li>
           </ul>
         </article>
       </div>

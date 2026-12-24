@@ -128,16 +128,29 @@ class TestContinuousScoring(unittest.TestCase):
         self.assertIsNone(ev_flat_mu["directional_correct"])
         self.assertEqual(ev_flat_mu["directional_outcome"], "EXCLUDED")
 
-    def test_premarket_flat_baseline_and_sigma_floor(self) -> None:
-        rec = _make_record(
-            1, "2026-01-05", 600.0, -0.45, 0.32, 0.05,  # vol below floor 0.20%
+    def test_premarket_flat_baseline_vix_primary_and_trailing_vol_fallback(self) -> None:
+        # Primary: uses vix_1d_implied_pct when present for all 3 baselines
+        rec_vix = _make_record(
+            1, "2026-01-05", 600.0, -0.45, 0.32, 1.32,
             {"gemini": (0.3, 0.6), "gpt": (0.2, 0.5), "grok": (-0.1, 0.7), "claude": (0.1, 0.6)},
         )
-        baselines = baseline_forecasts_for_record(rec)
-        self.assertEqual(baselines["premarket_flat"]["mu_pct"], 0.32)
-        self.assertEqual(baselines["premarket_flat"]["sigma_pct"], SIGMA_FLOOR_PCT)
-        self.assertEqual(baselines["always_up"]["mu_pct"], 0.04)
-        self.assertEqual(baselines["same_as_yesterday"]["mu_pct"], -0.45)
+        rec_vix["vix_1d_implied_pct"] = 0.9877
+        b_vix = baseline_forecasts_for_record(rec_vix)
+        for bid in ("premarket_flat", "always_up", "same_as_yesterday"):
+            self.assertAlmostEqual(b_vix[bid]["sigma_pct"], 0.9877, places=4)
+            self.assertEqual(b_vix[bid]["sigma_source"], "vix_1d_implied")
+        self.assertEqual(b_vix["premarket_flat"]["mu_pct"], 0.32)
+        self.assertEqual(b_vix["always_up"]["mu_pct"], 0.04)
+        self.assertEqual(b_vix["same_as_yesterday"]["mu_pct"], -0.45)
+
+        # Fallback: when VIX is missing, falls back to trailing_20d_vol_pct (floored at 0.20%)
+        rec_fallback = _make_record(
+            1, "2026-01-05", 600.0, -0.45, 0.32, 0.05,
+            {"gemini": (0.3, 0.6), "gpt": (0.2, 0.5), "grok": (-0.1, 0.7), "claude": (0.1, 0.6)},
+        )
+        b_fb = baseline_forecasts_for_record(rec_fallback)
+        self.assertEqual(b_fb["premarket_flat"]["sigma_pct"], SIGMA_FLOOR_PCT)
+        self.assertEqual(b_fb["premarket_flat"]["sigma_source"], "trailing_20d_vol")
 
     def test_score_arena_crpss_coverage_and_ranking(self) -> None:
         # Day 1: prior=100, actual=101.0 (+1.00%), premarket=+0.20%, vol=0.80%

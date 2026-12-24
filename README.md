@@ -85,16 +85,16 @@ find data/packets predictions drafts -type f \( -name '*.json' -o -name '*.txt' 
 python3 -m arena.pipeline build-scoreboard
 ```
 
-4. **Morning (~9:10 AM ET):** freeze packet, query all 4 models, emit `drafts/YYYY-MM-DD-morning.txt` & `drafts/YYYY-MM-DD-chart.svg`:
+4. **Morning (~9:10 AM ET):** freeze packet, query all 4 models, emit `drafts/YYYY-MM-DD-morning.txt`, `drafts/YYYY-MM-DD-morning-reply.txt`, & `drafts/YYYY-MM-DD-morning-chart.png` (skips NYSE holidays & weekends with exit code 0):
 
 ```bash
-python3 -m arena.pipeline run --live
+python3 -m arena.pipeline predict --live
 ```
 
-5. **Evening (~4:15 PM ET):** settle today's predictions against official adjusted SPY close, update `site/data/scoreboard.json`, emit `drafts/YYYY-MM-DD-evening.txt` & settled `drafts/YYYY-MM-DD-chart.svg`:
+5. **Evening (~4:15 PM ET):** settle today's predictions against official adjusted SPY close (including 1:00 PM ET early-close half-days), update `site/data/scoreboard.json`, emit `drafts/YYYY-MM-DD-evening.txt` & `drafts/YYYY-MM-DD-evening-chart.png`:
 
 ```bash
-python3 -m arena.pipeline settle
+python3 -m arena.pipeline score --live
 ```
 
 ---
@@ -103,12 +103,13 @@ python3 -m arena.pipeline settle
 
 - **Target:** Official adjusted Close-to-Close % change of `SPY`: `((close_t / close_{t-1}) - 1) * 100`.
 - **Forecast Output:** `{"mu_pct": float, "sigma_pct": float, "reason": str}` where `sigma_pct` is a symmetric **±1σ (~68.3%)** interval half-width (`0.05 <= sigma_pct <= 15.0`).
+- **Volatility Anchor:** Frozen packet provides `vix_1d_implied_pct = VIX / sqrt(252)` alongside `trailing_20d_vol_pct` and `market_session` (`regular_1600_et` vs `half_day_1300_et`).
 - **Derived Direction:** `implied_p_up = Phi(mu_pct / sigma_pct)`; `implied_direction` is `UP` (`mu > 0`), `DOWN` (`mu < 0`), or `FLAT` (`mu == 0`).
 - **Primary Score — Closed-Form Gaussian CRPS** (lower is better, in % pts):
   `CRPS(N(mu, sigma^2), y) = sigma * (z * (2 * Phi(z) - 1) + 2 * phi(z) - 1 / sqrt(pi))`, where `z = (y - mu) / sigma`.
 - **CRPS Skill Score (CRPSS):** `1 - mean_crps_model / mean_crps_premarket_flat` (positive beats the pre-market baseline).
 - **Secondary Metrics:** MAE (`mean(|y - mu|)`), ±1σ Coverage (`mean(|y - mu| <= sigma)`, target ~68.3%), Mean σ, and Derived Directional Hit Rate (excluding `actual == 0.00%` or `mu == 0.00%`).
-- **Anti-Freebie Baselines** (using trailing 20-day realized SPY close-to-close volatility, floor `0.20%`):
+- **Anti-Freebie Baselines** (using `VIX / sqrt(252)` when VIX is available, falling back to trailing 20-day realized SPY volatility, floor `0.20%`):
   1. **Pre-market holds flat** (primary): `mu = premarket_pct`
   2. **Always Up (+0.04%)**: `mu = +0.04%`
   3. **Same as Yesterday**: `mu = prior_spy_pct_change`

@@ -9,7 +9,7 @@ from typing import Any
 
 from arena.data_packet import canonical_json
 
-PROMPT_VERSION = "s1-v2-nextclose"
+PROMPT_VERSION = "s1-v2.1-nextclose"
 REQUIRED_KEYS = frozenset({"mu_pct", "sigma_pct", "reason"})
 MIN_MU_PCT = -25.0
 MAX_MU_PCT = 25.0
@@ -78,6 +78,10 @@ SYSTEM_PROMPT = (
     "- sigma_pct: symmetric +/-1-sigma (~68.3% confidence) interval half-width in % points, "
     "so there is roughly a 2/3 probability that today's actual SPY Close-to-Close % change lands "
     "inside [mu_pct - sigma_pct, mu_pct + sigma_pct]. Must satisfy 0.05 <= sigma_pct <= 15.0.\n"
+    "- Volatility calibration: On normal non-event days, anchor sigma_pct around or below the VIX "
+    "1-day implied move (and noticeably narrower on early-close half-days like Christmas Eve). "
+    "Only exceed the VIX 1-day implied move when a major scheduled catalyst (CPI, FOMC, jobs report) "
+    "justifies elevated single-day volatility. Lazily wide ranges are strictly penalized by CRPS.\n"
     "- Scoring: Continuous Ranked Probability Score (CRPS) — sharp, well-calibrated intervals beat "
     "overconfident or overly wide guesses.\n\n"
     "Output ONLY a single raw JSON object with NO markdown fences, NO extra keys, "
@@ -95,22 +99,43 @@ def build_messages(packet: dict[str, Any]) -> list[dict[str, str]]:
 
     trade_date = payload["trade_date"]
     prior_close_date = payload["prior_close_date"]
+    market_session = payload.get("market_session", "regular_1600_et")
     cutoff_et = payload.get("cutoff_et", f"{trade_date} 09:10 ET")
     cutoff_utc = payload.get("cutoff_utc", "")
     ticker = payload.get("ticker", "SPY")
+    vix_1d = payload.get("vix_1d_implied_pct")
+    vol_20d = payload.get("trailing_20d_vol_pct", payload.get("realized_vol_20d_pct"))
     packet_sha256 = packet.get("packet_sha256", "")
     frozen_json = canonical_json(payload)
+
+    session_desc = (
+        "half_day_1300_et (1:00 PM ET early close)"
+        if market_session == "half_day_1300_et"
+        else f"{market_session} (4:00 PM ET close)"
+    )
+    vix_line = (
+        f"VIX 1-day implied ±1σ move: ±{float(vix_1d):.2f}% (VIX / √252)"
+        if vix_1d is not None
+        else "VIX 1-day implied ±1σ move: unavailable"
+    )
+    vol_line = (
+        f"Trailing 20-day realized SPY volatility: ±{float(vol_20d):.2f}%"
+        if vol_20d is not None
+        else "Trailing 20-day realized SPY volatility: unavailable"
+    )
 
     user_prompt = (
         f"Benchmark: NextClose Season 1 ({PROMPT_VERSION})\n"
         f"Ticker: {ticker}\n"
-        f"Target session (today's official 4:00 PM ET close): {trade_date}\n"
+        f"Target session: {trade_date} ({session_desc})\n"
         f"Reference prior close date: {prior_close_date}\n"
         f"Pre-market freeze cutoff: {cutoff_et} ({cutoff_utc})\n"
+        f"{vix_line}\n"
+        f"{vol_line}\n"
         f"Packet SHA-256: {packet_sha256}\n\n"
         "Frozen Pre-Market Data Packet (canonical JSON):\n"
         f"{frozen_json}\n\n"
-        'Return strict JSON only: {"mu_pct": <float>, "sigma_pct": <float>, "reason": "<one sentence <= 200 chars>"}'
+        'Return strict JSON only: {"mu_pct": <float>, "sigma_pct": <float>, "reason": "<one sentence <= 170 chars>"}'
     )
     return [
         {"role": "system", "content": SYSTEM_PROMPT},

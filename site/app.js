@@ -176,11 +176,14 @@
     const isSettled = row.status === "SETTLED" && row.actual_pct_change != null;
     const pmPct = Number(row.premarket_pct ?? 0);
     const actualPct = isSettled ? Number(row.actual_pct_change) : null;
-    const vol20 = row.realized_vol_20d_pct != null ? Number(row.realized_vol_20d_pct).toFixed(2) : "—";
+    const vix1d = row.vix_1d_implied_pct != null ? `VIX/√252 ±${Number(row.vix_1d_implied_pct).toFixed(2)}%` : null;
+    const vol20 = row.trailing_20d_vol_pct != null ? `20d Vol ${Number(row.trailing_20d_vol_pct).toFixed(2)}%` : (row.realized_vol_20d_pct != null ? `20d Vol ${Number(row.realized_vol_20d_pct).toFixed(2)}%` : "—");
+    const volBanner = vix1d ? `${vix1d} · ${vol20}` : vol20;
+    const sessionTag = row.market_session === "half_day_1300_et" ? " · Half-Day (13:00 ET)" : "";
 
     subtitle.textContent = isSettled
-      ? `Day ${row.day_number} (${row.trade_date}) · Pre-market ${fmtSignedPct(pmPct)} · Realized SPY Close-to-Close ${fmtSignedPct(actualPct)} · 20d Vol ${vol20}%`
-      : `Day ${row.day_number} (${row.trade_date}) · Pre-market ${fmtSignedPct(pmPct)} (cutoff ${row.cutoff_et || "09:10 ET"}) · 20d Vol ${vol20}% · Awaiting 4:00 PM ET close`;
+      ? `Day ${row.day_number} (${row.trade_date}${sessionTag}) · Pre-market ${fmtSignedPct(pmPct)} · Realized SPY Close-to-Close ${fmtSignedPct(actualPct)} · ${volBanner}`
+      : `Day ${row.day_number} (${row.trade_date}${sessionTag}) · Pre-market ${fmtSignedPct(pmPct)} (cutoff ${row.cutoff_et || "09:10 ET"}) · ${volBanner} · Awaiting close`;
 
     const entries = [];
     for (const sid of SLOT_ORDER) {
@@ -200,9 +203,12 @@
 
     if (row.premarket_flat_baseline) {
       const b = row.premarket_flat_baseline;
+      const bSub = b.sigma_source === "vix_1d_implied"
+        ? `baseline (VIX/√252 ±${Number(b.sigma_pct).toFixed(2)}%)`
+        : `baseline (20d vol ±${Number(b.sigma_pct).toFixed(2)}%)`;
       entries.push({
         label: "Pre-market flat",
-        sublabel: `baseline (20d vol ${vol20}%)`,
+        sublabel: bSub,
         color: "#94a3b8",
         mu: Number(b.mu_pct),
         sigma: Number(b.sigma_pct),
@@ -507,9 +513,12 @@
     }
 
     const pmMove = fmtSignedPct(latest.premarket_pct, 2);
-    const vol20 = latest.realized_vol_20d_pct != null ? `${Number(latest.realized_vol_20d_pct).toFixed(2)}%` : "—";
+    const vix1d = latest.vix_1d_implied_pct != null ? `VIX/√252 ±${Number(latest.vix_1d_implied_pct).toFixed(2)}%` : null;
+    const vol20 = latest.realized_vol_20d_pct != null ? `20d Vol ${Number(latest.realized_vol_20d_pct).toFixed(2)}%` : "—";
+    const volText = vix1d ? `${vix1d} · ${vol20}` : vol20;
+    const halfTag = latest.market_session === "half_day_1300_et" ? " · Half-Day (13:00 ET)" : "";
     $("latest-subtitle").textContent =
-      `Day ${latest.day_number} · ${latest.trade_date} (cutoff ${latest.cutoff_et || "09:10 ET"}) · Pre-market SPY ${pmMove} · 20d Vol ${vol20} · ${latest.status}`;
+      `Day ${latest.day_number} · ${latest.trade_date}${halfTag} (cutoff ${latest.cutoff_et || "09:10 ET"}) · Pre-market SPY ${pmMove} · ${volText} · ${latest.status}`;
 
     const fullSha = latest.packet_sha256 || "";
     $("latest-sha").textContent = fullSha ? `${fullSha.slice(0, 14)}…` : "—";

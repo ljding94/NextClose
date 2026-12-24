@@ -541,10 +541,16 @@ def render_daily_error_bar_svg(
     def x_for(v: float) -> float:
         return plot_l + ((v - x_min) / (x_max - x_min)) * plot_w
 
+    vix_1d = record.get("vix_1d_implied_pct")
+    vol_label = (
+        f"VIX/√252 ±{float(vix_1d):.2f}%"
+        if vix_1d is not None
+        else f"20d vol {vol_20d:.2f}%"
+    )
     status_str = (
         f"Actual SPY Close: {_fmt_signed_2d(actual_pct)} · Pre-market: {_fmt_signed_2d(pm_pct)}"
         if actual_pct is not None
-        else f"Pre-market SPY: {_fmt_signed_2d(pm_pct)} · 20d vol {vol_20d:.2f}%"
+        else f"Pre-market SPY: {_fmt_signed_2d(pm_pct)} · {vol_label}"
     )
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',

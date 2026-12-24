@@ -43,11 +43,14 @@ class _FakeHttpSession:
 
 class TestPromptAndAdapters(unittest.TestCase):
     def test_build_messages_contains_canonical_packet_and_cutoff(self) -> None:
-        packet = build_daily_packet(date(2026, 1, 9), mock=True)
+        packet = build_daily_packet(date(2026, 12, 24), mock=True)
         msgs = build_messages(packet)
         self.assertEqual(len(msgs), 2)
         self.assertIn("NextClose", msgs[0]["content"])
+        self.assertIn("VIX 1-day implied move", msgs[0]["content"])
         self.assertIn(PROMPT_VERSION, msgs[1]["content"])
+        self.assertIn("VIX 1-day implied ±1σ move:", msgs[1]["content"])
+        self.assertIn("half_day_1300_et", msgs[1]["content"])
         self.assertIn(packet["packet_sha256"], msgs[1]["content"])
         self.assertIn(packet["payload"]["cutoff_utc"], msgs[1]["content"])
         self.assertIn(canonical_json(packet["payload"]), msgs[1]["content"])

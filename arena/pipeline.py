@@ -10,7 +10,11 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from arena.adapters import ModelAdapter, MockAdapter, OpenRouterAdapter, SlotConfig
-from arena.calendar_utils import latest_trading_day_on_or_before, recent_trading_days
+from arena.calendar_utils import (
+    is_holiday,
+    latest_trading_day_on_or_before,
+    recent_trading_days,
+)
 from arena.chart import (
     write_evening_chart_png,
     write_morning_chart_png,
@@ -18,6 +22,7 @@ from arena.chart import (
 )
 from arena.data_packet import (
     DEFAULT_CUTOFF_ET,
+    ET_TZ,
     build_daily_packet,
     fetch_spy_history,
     load_packet,
@@ -28,6 +33,7 @@ from arena.prompt import PROMPT_VERSION, build_messages
 from arena.scoring import (
     baseline_forecasts_for_record,
     evaluate_single_forecast,
+    resolve_baseline_sigma,
     score_arena,
     settle_prediction_record,
 )
@@ -501,7 +507,7 @@ def build_scoreboard_payload(
 
     modes = {r.get("mode", "mock") for r in ordered}
     if not modes:
-        overall_mode = "mock"
+        overall_mode = "live"
     elif len(modes) == 1:
         overall_mode = next(iter(modes))
     else:
@@ -539,6 +545,7 @@ def build_scoreboard_payload(
         latest_block = {
             "day_number": last.get("day_number"),
             "trade_date": last["trade_date"],
+            "market_session": last.get("market_session", "regular_1600_et"),
             "prior_close_date": last.get("prior_close_date"),
             "cutoff_et": last.get("cutoff_et"),
             "cutoff_utc": last.get("cutoff_utc"),
@@ -551,7 +558,10 @@ def build_scoreboard_payload(
             "prior_spy_pct_change": last.get("prior_spy_pct_change"),
             "premarket_pct": last.get("premarket_pct"),
             "premarket_source": last.get("premarket_source"),
+            "vix_1d_implied_pct": last.get("vix_1d_implied_pct"),
+            "trailing_20d_vol_pct": last.get("trailing_20d_vol_pct", last.get("realized_vol_20d_pct")),
             "realized_vol_20d_pct": last.get("realized_vol_20d_pct"),
+            "baseline_sigma_source": last.get("baseline_sigma_source"),
             "status": st.get("status", "PENDING"),
             "actual_close": st.get("actual_close"),
             "actual_pct_change": st.get("actual_pct_change"),
@@ -599,9 +609,9 @@ def build_scoreboard_payload(
                 "coverage (target 68.3%), mean sigma, and derived directional hit rate."
             ),
             "baselines": {
-                "premarket_flat": "Primary baseline: mu = pre-market SPY % move, sigma = 20d realized vol (floor 0.20%).",
-                "always_up": "Historical drift baseline: mu = +0.04% daily, sigma = 20d realized vol.",
-                "same_as_yesterday": "Momentum baseline: mu = yesterday's SPY % change, sigma = 20d realized vol.",
+                "premarket_flat": "Primary baseline: mu = pre-market SPY % move, sigma = VIX/√252 implied 1d vol (fallback: 20d realized vol, floor 0.20%).",
+                "always_up": "Historical drift baseline: mu = +0.04% daily, sigma = VIX/√252 implied 1d vol (fallback: 20d realized vol).",
+                "same_as_yesterday": "Momentum baseline: mu = yesterday's SPY % change, sigma = VIX/√252 implied 1d vol (fallback: 20d realized vol).",
             },
         },
     }
@@ -691,6 +701,11 @@ def run_day(
     day_number = _assign_day_number(actual_trade_date, existing_records)
     prior_bar = payload["spy_prior_close"]
     pm_info = payload["spy_premarket"]
+    vix_1d = payload.get("vix_1d_implied_pct")
+    trailing_vol = float(payload.get("trailing_20d_vol_pct", payload["realized_vol_20d_pct"]))
+    _, sigma_source = resolve_baseline_sigma(
+        {"vix_1d_implied_pct": vix_1d, "trailing_20d_vol_pct": trailing_vol}
+    )
 
     record: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
@@ -699,6 +714,7 @@ def run_day(
         "season_name": config.get("season_name", "Season 1"),
         "day_number": day_number,
         "trade_date": actual_trade_date,
+        "market_session": payload.get("market_session", "regular_1600_et"),
         "prior_close_date": payload["prior_close_date"],
         "cutoff_et": payload["cutoff_et"],
         "cutoff_utc": payload["cutoff_utc"],
@@ -712,7 +728,10 @@ def run_day(
         "premarket_pct": float(pm_info["premarket_pct"]),
         "premarket_source": pm_info["premarket_source"],
         "premarket_snapshot_utc": pm_info["snapshot_utc"],
-        "realized_vol_20d_pct": float(payload["realized_vol_20d_pct"]),
+        "vix_1d_implied_pct": vix_1d,
+        "trailing_20d_vol_pct": trailing_vol,
+        "realized_vol_20d_pct": trailing_vol,
+        "baseline_sigma_source": sigma_source,
         "predictions": predictions_map,
         "settlement": {
             "status": "PENDING",
@@ -791,8 +810,19 @@ def run_day(
 
 def _parse_date_arg(raw: str | None) -> date:
     if not raw:
-        return latest_trading_day_on_or_before(date.today())
+        return datetime.now(ET_TZ).date()
     return date.fromisoformat(raw)
+
+
+def _check_market_open_or_skip(target_day: date) -> bool:
+    """Print clean skip message and return False if `target_day` is a NYSE holiday or weekend."""
+    if is_holiday(target_day):
+        print(f"US equity market closed (holiday): {target_day.isoformat()} — skipping.")
+        return False
+    if target_day.weekday() >= 5:
+        print(f"US equity market closed (weekend): {target_day.isoformat()} — skipping.")
+        return False
+    return True
 
 
 def build_cli_parser() -> argparse.ArgumentParser:
@@ -802,11 +832,15 @@ def build_cli_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    run_p = sub.add_parser("run", help="Run morning pre-market packet, predictions, drafts, and PNG charts.")
+    run_p = sub.add_parser(
+        "predict",
+        aliases=["run"],
+        help="Morning pre-market run (~9:10 AM ET): packet, 4 AI calls, drafts, and PNG chart.",
+    )
     mode_grp = run_p.add_mutually_exclusive_group(required=True)
     mode_grp.add_argument("--mock", action="store_true", help="Run offline deterministic mock pipeline.")
     mode_grp.add_argument("--live", action="store_true", help="Run live pipeline via OpenRouter.")
-    run_p.add_argument("--date", dest="trade_date", help="Trading date YYYY-MM-DD (default: latest trading day).")
+    run_p.add_argument("--date", dest="trade_date", help="Trading date YYYY-MM-DD (default: today ET).")
     run_p.add_argument(
         "--seed-days",
         type=int,
@@ -817,11 +851,14 @@ def build_cli_parser() -> argparse.ArgumentParser:
     run_p.add_argument("--config", type=Path, default=None, help="Override path to config/models.json.")
 
     settle_p = sub.add_parser(
-        "settle",
-        help="Evening scoring step: settle predictions, rebuild scoreboard, emit evening draft + PNG chart.",
+        "score",
+        aliases=["settle"],
+        help="Evening scoring step (~4:15 PM ET): settle predictions, rebuild scoreboard, emit evening draft + PNG.",
     )
-    settle_p.add_argument("--mock", action="store_true", help="Use deterministic mock SPY closes.")
-    settle_p.add_argument("--date", dest="trade_date", help="Settle through trading date YYYY-MM-DD.")
+    settle_mode = settle_p.add_mutually_exclusive_group(required=False)
+    settle_mode.add_argument("--mock", action="store_true", help="Use deterministic mock SPY closes.")
+    settle_mode.add_argument("--live", action="store_true", help="Use live SPY closes (Massive/Yahoo).")
+    settle_p.add_argument("--date", dest="trade_date", help="Settle through trading date YYYY-MM-DD (default: today ET).")
     settle_p.add_argument("--root", type=Path, default=None, help="Override repository root directory.")
     settle_p.add_argument("--config", type=Path, default=None, help="Override path to config/models.json.")
 
@@ -846,11 +883,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     root_dir = (args.root or default_repo_root()).resolve()
     config_path = args.config or (root_dir / "config" / "models.json")
 
-    if args.command == "run":
+    if args.command in ("predict", "run"):
         end_date = _parse_date_arg(args.trade_date)
         seed_days = max(1, int(args.seed_days))
         if args.live and seed_days > 1:
             parser.error("--seed-days > 1 is only supported with --mock")
+
+        if seed_days == 1 and not _check_market_open_or_skip(end_date):
+            return 0
 
         dates = recent_trading_days(end_date, seed_days) if seed_days > 1 else [end_date]
         last_result: dict[str, Any] | None = None
@@ -874,8 +914,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(last_result["morning_draft_text"].rstrip())
         return 0
 
-    if args.command == "settle":
+    if args.command in ("score", "settle"):
         as_of = _parse_date_arg(args.trade_date)
+        if not _check_market_open_or_skip(as_of):
+            return 0
         predictions_dir = root_dir / "predictions"
         drafts_dir = root_dir / "drafts"
         records = load_all_predictions(predictions_dir)
