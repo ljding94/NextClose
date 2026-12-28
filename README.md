@@ -124,8 +124,8 @@ The export writes only dashboard fields and scores to `site/data/replays.json`. 
 
 [NextClose daily](https://github.com/ljding94/NextClose/actions/workflows/daily.yml) runs on `main` in America/New_York time. GitHub stores `OPENROUTER_API_KEY` as an Actions secret. The job skips weekends and exchange holidays.
 
-- The 8:47 a.m. job prepares the runner and waits for 9:10 a.m. ET. It uses completed five-minute bars through the cutoff, prior international closes and timestamp-filtered news. A delayed job must start model requests before 9:20 and finish before 9:30. The first saved forecast for a date is final.
-- The 4:15 p.m. job settles pending records with adjusted SPY closes, including on early-close days. A 5:45 p.m. job retries missing settlements. Neither job makes model calls.
+- UTC schedules cover both Eastern offsets. The 8:47 a.m. job and 9:05 a.m. backup each check Eastern time before starting. The first eligible job prepares the runner and waits for 9:10 a.m. ET. It uses completed five-minute bars through the cutoff, prior international closes and timestamp-filtered news. A delayed job must start model requests before 9:20 and finish before 9:30. The first saved forecast for a date is final.
+- The 4:15 p.m. job settles pending records with adjusted SPY closes, including on early-close days. Additional UTC triggers retry pending settlements at 4:35 p.m. ET and later in the evening. Settlement never calls models.
 - Successful changes to packets, forecasts and the scoreboard are pushed to GitHub for Cloudflare deployment. GitHub scheduling and deployment can introduce delays. The workflow fails if a required close is missing or an eight-model forecast is incomplete.
 - In **Run workflow**, choose **check** to test the pipeline, Git access, model catalog, credentials and SPY history without paid inference. **forecast** and **settle** use the production time and duplicate guards. A failed paid invocation can incur charges before the full result is saved.
 

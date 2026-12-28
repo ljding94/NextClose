@@ -82,7 +82,10 @@ function renderRecap(r, methods) {
   const key = [r?.trade_date, r?.mode, r?.status].join("/");
   if (panel.dataset.key !== key) {
     panel.dataset.key = key;
-    panel.open = false;
+    panel.open = Boolean(recap && (r.mode === "live" || location.hash === "#recap"));
+    if (!panel.hidden && location.hash === "#recap") {
+      requestAnimationFrame(() => panel.scrollIntoView({block:"start"}));
+    }
     $("recap-status").textContent = "";
     $("recap-manual").hidden = true;
     $("recap-manual").value = "";
@@ -91,7 +94,7 @@ function renderRecap(r, methods) {
   $("recap-main").textContent = recap?.main || "";
   $("recap-reply").textContent = recap?.reply || "";
   if (panel.hidden) return;
-  $("recap-date").textContent = dateText(r.trade_date,true) + " · " + (pending ? "Awaiting settlement" : r.mode);
+  $("recap-date").textContent = dateText(r.trade_date,true) + " · " + (pending ? "Awaiting settlement" : r.mode === "live" ? "Results ready" : r.mode);
   $("recap-wait").hidden = !pending;
   if (!recap) return;
   $("recap-copy-reply").onclick = () => copyText(recap.reply, "Reply", "recap-status", "recap-manual");
