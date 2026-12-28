@@ -58,7 +58,6 @@
       <section class="panel" aria-label="SPY market chart and closing forecasts">
         <div class="market">
         <div id="run-notice" hidden>Historical replay · Uses the 9:30 AM ET opening price · Excluded from live standings.</div>
-        <div id="evidence" hidden></div>
         <div class="heading">
           <div>
             <div class="instrument">
@@ -148,6 +147,10 @@
           <p id="copy-status" role="status"></p>
           <textarea id="manual-copy" readonly hidden aria-label="Select text to copy"></textarea>
         </div>
+      </details>
+      <details id="forecast-details" hidden>
+        <summary>Forecast details</summary>
+        <div id="evidence"></div>
       </details>
       <footer>NextClose · Experimental forecasts, not investment advice. All times Eastern.</footer>
     </main>

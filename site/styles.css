@@ -404,9 +404,11 @@ footer { text-align:center; margin:24px 0 36px }
 .protocol strong { color:white; margin-right:6px }
 .protocol nav { display:flex; gap:16px; white-space:nowrap }
 .protocol a { color:#73f0d1; font-weight:700; text-underline-offset:3px }
-#run-notice,#evidence { background:#f1edff; color:#503593; font-size:13px; font-weight:750; line-height:1.45; padding:10px var(--pad) }
-#evidence { background:#e4f8f2; overflow-wrap:anywhere }
-#evidence a { color:#006755; margin-right:14px }
+#run-notice { background:#f1edff; color:#503593; font-size:13px; font-weight:750; line-height:1.45; padding:10px var(--pad) }
+#forecast-details { color:var(--muted); font-size:13px; text-align:center }
+#forecast-details summary { cursor:pointer; padding:6px }
+#evidence { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 16px; padding:6px }
+#evidence a { color:#006755 }
 #reason:not([hidden]) { margin:-9px 0 16px; padding:10px 16px; background:white; border-left:3px solid #53708e; color:#374c66 }
 #reason small { display:block; color:var(--muted); margin-top:4px }
 #share summary { cursor:pointer; padding:16px var(--pad); font-size:16px; font-weight:750 }
@@ -422,7 +424,7 @@ footer { text-align:center; margin:24px 0 36px }
 @media(max-width:800px) {
   .protocol { display:block; font-size:11px; line-height:1.35; padding:5px 0 7px }
   .protocol nav { margin-top:4px }
-  #run-notice,#evidence { font-size:11px; padding:5px 10px; line-height:1.3 }
+  #run-notice { font-size:11px; padding:5px 10px; line-height:1.3 }
   #reason:not([hidden]) { margin:-4px 0 12px; padding:8px 10px; font-size:12px }
   #share summary { font-size:14px }
   #share-date { display:block; margin:4px 0 0 16px }

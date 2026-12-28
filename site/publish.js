@@ -38,8 +38,11 @@ async function findCommit(r) {
 function showEvidence(r) {
   const box = $("evidence");
   box.replaceChildren();
-  box.hidden = r?.mode !== "live" || !/^[a-f0-9]{64}$/.test(r.packet_sha256);
-  if (box.hidden) return;
+  const details = $("forecast-details");
+  if (details.dataset.day !== r?.trade_date) details.open = false;
+  details.dataset.day = r?.trade_date || "";
+  details.hidden = r?.mode !== "live" || !/^[a-f0-9]{64}$/.test(r.packet_sha256);
+  if (details.hidden) return;
   const input = document.createElement("a");
   input.href = "https://github.com/ljding94/NextClose/blob/main/data/packets/" + r.trade_date + ".json";
   input.textContent = "Input SHA-256 · " + r.packet_sha256.slice(0,12);
