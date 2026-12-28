@@ -8,18 +8,6 @@
   }));
   const scoreboard = "nextclose.ljding.com";
 
-  // X v3 single-weight ranges. Counting composite emoji by code point is
-  // conservative. The only URL we generate is the scoreboard in the reply.
-  function weight(text) {
-    let count = 0;
-    for (const char of text.normalize("NFC")) {
-      const n = char.codePointAt(0);
-      count += n <= 0x10ff || (n >= 0x2000 && n <= 0x200d) ||
-        (n >= 0x2010 && n <= 0x201f) || (n >= 0x2032 && n <= 0x2037) ? 1 : 2;
-    }
-    return count;
-  }
-
   function sourceFor(record) {
     const source = record.premarket_source;
     if (record.mode === "replay") {
@@ -69,6 +57,7 @@
   // Use a short attributed paraphrase of a factor actually mentioned in the
   // rationale. Never pass a model's links, handles or scoring terms into copy.
   const factors = [
+    [/QQQ -[0-9.]+%/i, "a drop in QQQ"],
     [/\btrade truce\b/i, "the trade truce"],
     [/\bchip[- ](?:curb|export|restriction)/i, "chip export concerns"],
     [/\bCPI\b/i, "inflation data"],
@@ -85,30 +74,18 @@
     [/\b(?:VIX|volatility)\b/i, "expected price swings"],
   ];
 
-  function rationale(call, budget, mode) {
+  function rationale(call, mode) {
     const reason = call.reason.trim();
     const quote = call.name + ': “' + reason + '”';
     const quotable = !jargon.test(reason.normalize("NFKC")) && !/\b(?:proxy|vol|VIX|CPI|ETFs?|risk-off|risk-on)\b|±/i.test(reason) &&
       (mode === "live" || !/pre-?market/i.test(reason));
-    if (quotable && weight(quote) <= budget) return quote;
+    if (quotable) return quote;
 
     const cues = factors.filter(([pattern]) => pattern.test(reason)).map(([, cue]) => cue);
     if (/\byields?\b/i.test(reason) && !cues.some((cue) => cue.endsWith("yields"))) {
       cues.unshift("bond yields");
     }
-    for (let n = Math.min(2, cues.length); n; n--) {
-      const line = call.name + " cited " + cues.slice(0, n).join(" and ") + ".";
-      if (weight(line) <= budget) return line;
-    }
-    if (!quotable) return null;
-    // Shorten long plain-language excerpts only at a word boundary.
-    const words = reason.split(/\s+/);
-    while (words.length > 2) {
-      words.pop();
-      const line = call.name + ': “' + words.join(" ") + '…”';
-      if (weight(line) <= budget) return line;
-    }
-    return null;
+    return cues.length ? call.name + " cited " + cues.slice(0, 3).join(" and ") + "." : "";
   }
 
   function describe(group) {
@@ -152,7 +129,24 @@
     const label = mode === "live" && Number.isSafeInteger(record.day_number) && record.day_number > 0
       ? "Day " + record.day_number + " · " + day : day;
     const title = tag + "NextClose · " + label + (settled ? " result 🔔" : " ☀️");
-    const reference = source[0].toUpperCase() + source.slice(1) + ": " + percent(flat.mu_pct);
+    const prior = record.prior_spy_close;
+    if (!Number.isFinite(prior) || prior <= 0) return null;
+    const value = n => "$" + ((prior / 100) * (100 + n)).toFixed(2) + " (" + percent(n) + ")";
+    const ordered = [...calls].sort((a,b) => b.mu_pct - a.mu_pct);
+    const top = ordered[0].mu_pct, bottom = ordered.at(-1).mu_pct;
+    const origin = source[0].toUpperCase() + source.slice(1);
+    const line = (label, n) => label + " · " +
+      ordered.filter(p => p.mu_pct === n).map(p => p.name).join(" & ") + " " + value(n);
+    const overview = [line("Highest", top), line("Lowest", bottom),
+      "Baseline · " + origin + " " + value(flat.mu_pct)].join("\n");
+    const above = calls.filter(p => p.mu_pct > flat.mu_pct).length;
+    const below = calls.filter(p => p.mu_pct < flat.mu_pct).length;
+    const equal = calls.length - above - below;
+    const spread = "$" + ((top - bottom) * prior / 100).toFixed(2);
+    const comparison = spread + " separates the highest and lowest calls. " +
+      above + " above the baseline, " + below + " below" + (equal ? ", " + equal + " equal" : "") + ".";
+    const forecasts = ordered.map(p => p.name + ": " + value(p.mu_pct)).join("\n");
+    const ranges = ordered.map(p => p.name + ": " + percent(p.mu_pct) + " (" + range(p) + ")").join("\n");
     const signoff = "\n\nNot financial advice";
     const footer = "\n\nLive scoreboard: " + scoreboard;
     let main, reply;
@@ -167,7 +161,8 @@
       const beat = calls.filter((p) => p.crps < flat.crps).length;
       const lead = best.find((p) => nearest.includes(p)) || best[0];
       const closest = best.every((p) => nearest.includes(p));
-      const lines = [title, "SPY closed " + percent(actual), tally, ""];
+      const close = Number.isFinite(record.actual_close) ? " ($" + record.actual_close.toFixed(2) + ")" : "";
+      const lines = [title, "SPY closed " + percent(actual) + close, tally, "", overview, ""];
       if (low === high) {
         lines.push("All " + calls.length + " AIs tied overall.", "Closest price: " + describe(nearest));
       } else {
@@ -176,29 +171,20 @@
         lines.push("Furthest: " + describe(worst));
       }
       lines.push(beat + " of " + calls.length + " beat the flat forecast (" + source + ").", "");
-      const prefix = lines.join("\n") + "\n";
-      const why = rationale(lead, 280 - weight(prefix), mode);
-      if (!why) return null;
-      main = prefix + why;
+      main = [...lines, "Closing forecasts", forecasts, "", rationale(lead, mode)].join("\n").trim();
       const inside = distance(lead) <= lead.sigma_pct + 1e-12;
-      reply = tag + lead.name + " called " + percent(lead.mu_pct) + " (" + range(lead) + ").\n" +
-        "SPY finished " + (inside ? "inside" : "outside") + " that range.\n" + reference +
-        "\n\nWe compared each call and range with a forecast that the move would hold." + footer;
+      const outcome = lead.name + " " + range(lead) + ". SPY finished " +
+        (inside ? "inside" : "outside") + " that range.";
+      reply = tag + "SPY calls · " + day + "\n" + ranges + "\n" + outcome + footer;
     } else {
       // Pick the largest departure from the source price, using no settlement fields.
       const lead = calls.reduce((a, b) =>
         Math.abs(b.mu_pct - flat.mu_pct) > Math.abs(a.mu_pct - flat.mu_pct) ? b : a);
-      const prefix = [title, "Where will SPY close?", tally, reference, "",
-        lead.name + ": " + percent(lead.mu_pct) + " (" + range(lead) + ")", ""].join("\n");
-      const why = rationale(lead, 280 - weight(prefix + signoff), mode);
-      if (!why) return null;
-      main = prefix + why + signoff;
-      reply = tag + "SPY calls for " + day + ":\n" +
-        calls.map((p) => p.name + ": " + percent(p.mu_pct)).join("\n") + footer;
+      main = [title, "Where will SPY close?", tally, "", overview, "", comparison,
+        "", "Closing forecasts", forecasts, "", rationale(lead, mode)].join("\n").trim() + signoff;
+      reply = tag + "SPY calls for " + day + ":\n" + ranges + footer;
     }
-    // Reserve 23 characters for the shortened URL even though its label is shorter.
-    if (weight(main) > 280 || weight(reply) - scoreboard.length + 23 > 280 ||
-        jargon.test(main) || jargon.test(reply)) return null;
+    if (jargon.test(main) || jargon.test(reply)) return null;
     return { main, reply };
   }
 

@@ -39,7 +39,7 @@ function check(row) {
   assert.deepEqual(Object.keys(copy).sort(), ["main","reply"]);
   const tag = {preview:"[Preview]", replay:"[Replay]"}[row.mode];
   for (const text of [main,reply]) {
-    assert.ok(weighted(text) <= 280, text);
+
     assert.doesNotMatch(text, /CRPS|σ|μ|p\s*↑|sigma|20[- ]?(d|day) (realized )?vol/iu);
     if (tag) assert.ok(text.startsWith(tag + " "));
     else assert.doesNotMatch(text, /\[(Replay|Preview)\]/);
@@ -47,6 +47,15 @@ function check(row) {
   assert.doesNotMatch(main, /https?:|www\.|\w\.[a-z]{2,}/i);
   assert.equal(reply.split(link).length, 2);
   assert.match(main, /NextClose · /);
+  const breakdown = main;
+  for (const id of Object.keys(row.predictions)) assert.ok(main.includes(label[id] + ": $"));
+  const changes = Object.entries(row.predictions).filter(([id]) => label[id]).map(([,p]) => p.mu_pct);
+  for (const [key, change] of [["Highest", Math.max(...changes)], ["Lowest", Math.min(...changes)],
+      ["Baseline", row.premarket_flat_baseline.mu_pct]]) {
+    const line = breakdown.split("\n").find(s => s.startsWith(key));
+    assert.ok(line?.includes("$" + (row.prior_spy_close / 100 * (100 + change)).toFixed(2)), breakdown);
+    assert.ok(line.endsWith("%)"));
+  }
   assert.match(main, /\n(?:Claude|DeepSeek|Gemini|GLM|GPT|Grok|Kimi|Meta)(?: cited |: “)/);
   const models = Object.values(row.predictions);
   const count = sign => models.filter(p => Math.sign(p.mu_pct) === sign).length;
@@ -61,7 +70,7 @@ function check(row) {
     assert.match(reply, /SPY finished (inside|outside) that range/);
   } else {
     assert.match(main, /Where will SPY close\?/);
-    assert.match(main, /\(range .+% to .+%\)/);
+    assert.match(reply, /\(range .+% to .+%\)/);
     assert.match(main, /Not financial advice$/);
     assert.doesNotMatch(main + reply, /beat the flat|Closest|Furthest|SPY closed|Best overall/);
     for (const id of Object.keys(row.predictions)) assert.ok(reply.includes(label[id] + ": "));
@@ -124,12 +133,12 @@ test("morning call is the biggest departure from flat and uses that model's reas
   const row = pending(live(replay(10)));
   row.predictions.glm.reason = "Inflation raises the risk of further losses.";
   const {main} = check(row);
-  assert.match(main, /GLM: -0\.55% \(range .+\)\nGLM: “Inflation raises the risk of further losses\.”/);
+  assert.match(main, /GLM: “Inflation raises the risk of further losses\.”/);
   row.premarket_source = "yfinance:ES=F_fallback";
   assert.match(check(row).main, /S&P 500 futures move/);
   row.premarket_source = "unavailable_flat_fallback";
   row.premarket_flat_baseline.mu_pct = 0;
-  assert.match(check(row).main, /Previous close: 0\.00%/);
+  assert.match(check(row).main, /Previous close \$[0-9.]+ \(0\.00%\)/);
 });
 
 test("reject incomplete, inconsistent, mock and mixed records", () => {
@@ -158,14 +167,14 @@ test("reject unsafe input even from a model whose reason would not be quoted", (
   }
 });
 
-test("budget long Unicode reasons, omit technical terms and use trusted names", () => {
+test("retain long Unicode reasons, omit technical terms and use trusted names", () => {
   const row = replay(11);
   row.predictions.claude.display_name = "@spoof";
   row.predictions.claude.reason = "市場 📈 ".repeat(100).trim();
   const {main} = check(row);
-  assert.match(main, /Claude: “市場 📈 .*…”$/u);
+  assert.match(main, /Claude: “市場 📈 .*📈”$/u);
   assert.doesNotMatch(main, /spoof/);
-  assert.ok(weighted(main) >= 270);
+  assert.ok(weighted(main) > 280);
   row.predictions.claude.reason = "CRPS, σ, p↑, 20d vol and falling yields.";
   assert.match(check(row).main, /Claude cited falling yields\./);
 });
