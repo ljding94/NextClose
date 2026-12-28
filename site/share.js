@@ -95,10 +95,11 @@
     return labels.join(" & ") + (same ? " " + percent(group[0].mu_pct) : " (tie)");
   }
 
-  function buildShare(record) {
+  function buildShare(record, edition = "auto") {
     if (!record || typeof record !== "object") return null;
     const { mode, status, trade_date: date, predictions, premarket_flat_baseline: flat } = record;
     const settled = status === "SETTLED";
+    if (edition === "recap" && (!settled || !["live", "replay"].includes(mode))) return null;
     const source = sourceFor(record);
     if (!source || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
         new Date(date).toISOString().slice(0, 10) !== date || !validCall(flat, settled, mode)) return null;
@@ -128,7 +129,7 @@
     });
     const label = mode === "live" && Number.isSafeInteger(record.day_number) && record.day_number > 0
       ? "Day " + record.day_number + " · " + day : day;
-    const title = tag + "NextClose · " + label + (settled ? " result 🔔" : " ☀️");
+    const title = tag + "NextClose · " + label + (settled && edition !== "morning" ? " result 🔔" : " ☀️");
     const prior = record.prior_spy_close;
     if (!Number.isFinite(prior) || prior <= 0) return null;
     const value = n => "$" + ((prior / 100) * (100 + n)).toFixed(2) + " (" + percent(n) + ")";
@@ -150,7 +151,7 @@
     const signoff = "\n\nNot financial advice";
     const footer = "\n\nLive scoreboard: " + scoreboard;
     let main, reply;
-    if (settled) {
+    if (settled && edition !== "morning") {
       const distance = (p) => Math.abs(p.mu_pct - actual);
       const min = Math.min(...calls.map(distance));
       const nearest = calls.filter((p) => distance(p) - min < 1e-8);
@@ -162,6 +163,27 @@
       const lead = best.find((p) => nearest.includes(p)) || best[0];
       const closest = best.every((p) => nearest.includes(p));
       const close = Number.isFinite(record.actual_close) ? " ($" + record.actual_close.toFixed(2) + ")" : "";
+      if (edition === "recap") {
+        if (!close || calls.length !== names.size) return null;
+        const ranked = [...calls].sort((a,b) => a.crps - b.crps);
+        const winners = group => new Intl.ListFormat("en").format(group.map(p => p.name));
+        const correct = calls.filter(p => Math.sign(p.mu_pct) === Math.sign(actual)).length;
+        const covered = calls.filter(p => distance(p) <= p.sigma_pct + 1e-12).length;
+        const gap = "$" + (min * prior / 100).toFixed(2);
+        const result = "SPY closed at $" + record.actual_close.toFixed(2) + " (" + percent(actual) + ").";
+        const point = "Closest price: " + winners(nearest) + (min === 0 ? " hit the close exactly." : " missed by " + gap + ".");
+        const overall = "Best overall: " + winners(best) + " (price and range).";
+        const baseline = beat + " of " + calls.length + " beat the " + source + " baseline.";
+        const reply = [tag + day + " · " + result, point, overall, baseline].join("\n");
+        const main = [tag + "NextClose · Daily recap · " + label, result, "",
+          "Forecasts: " + tally, correct + " of " + calls.length + " got the direction right.",
+          covered + " of " + calls.length + " ranges included the close.", "",
+          point, overall, baseline, "", overview, "",
+          "Ranked by price and range", ...ranked.map(p =>
+            (ranked.findIndex(q => q.crps === p.crps) + 1) + ". " + p.name + " " + value(p.mu_pct)),
+          "", rationale(lead, mode)].join("\n").trim();
+        return { main, reply };
+      }
       const lines = [title, "SPY closed " + percent(actual) + close, tally, "", overview, ""];
       if (low === high) {
         lines.push("All " + calls.length + " AIs tied overall.", "Closest price: " + describe(nearest));

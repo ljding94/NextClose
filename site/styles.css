@@ -411,23 +411,23 @@ footer { text-align:center; margin:24px 0 36px }
 #evidence a { color:#006755 }
 #reason:not([hidden]) { margin:-9px 0 16px; padding:10px 16px; background:white; border-left:3px solid #53708e; color:#374c66 }
 #reason small { display:block; color:var(--muted); margin-top:4px }
-#share summary { cursor:pointer; padding:16px var(--pad); font-size:16px; font-weight:750 }
-#share-date { margin-left:10px; font-size:13px; color:var(--muted); font-weight:600 }
+:is(#share,#recap) summary { cursor:pointer; padding:16px var(--pad); font-size:16px; font-weight:750 }
+:is(#share-date,#recap-date) { margin-left:10px; font-size:13px; color:var(--muted); font-weight:600 }
 .share-content { padding:0 var(--pad) 15px }
-#post { margin:0 0 12px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere }
+:is(#post,#recap-main,#recap-reply,#recap-wait) { margin:0 0 12px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere }
 .actions { display:flex; flex-wrap:wrap; gap:8px }
 .actions button { background:#eaf1f8; padding:10px 14px; border-radius:8px; font-weight:750 }
-.actions #copy-main { background:var(--ink); color:white }
+.actions :is(#copy-main,#recap-copy-main,#recap-copy-reply) { background:var(--ink); color:white }
 .actions button:hover { box-shadow:inset 0 0 0 2px #4dc6ac }
-#copy-status { color:var(--green); margin:8px 0 0 }
-#manual-copy { width:100%; height:140px; font:inherit }
+:is(#copy-status,#recap-status) { color:var(--green); margin:8px 0 0 }
+:is(#manual-copy,#recap-manual) { width:100%; height:140px; font:inherit }
 @media(max-width:800px) {
   .protocol { display:block; font-size:11px; line-height:1.35; padding:5px 0 7px }
   .protocol nav { margin-top:4px }
   #run-notice { font-size:11px; padding:5px 10px; line-height:1.3 }
   #reason:not([hidden]) { margin:-4px 0 12px; padding:8px 10px; font-size:12px }
-  #share summary { font-size:14px }
-  #share-date { display:block; margin:4px 0 0 16px }
+  :is(#share,#recap) summary { font-size:14px }
+  :is(#share-date,#recap-date) { display:block; margin:4px 0 0 16px }
   .actions button { font-size:13px }
 }
 
@@ -497,3 +497,7 @@ footer { text-align:center; margin:24px 0 36px }
   .history:has(#lineup:not([hidden])) .compact small { line-height:1.05 }
   .history:has(#lineup:not([hidden])) #history-pages { padding-block:0 3px }
 }
+
+#recap h3 { font-size:14px; color:var(--green); margin:0 0 8px }
+#recap .actions + h3 { border-top:1px solid var(--line); margin-top:16px; padding-top:16px }
+#recap-wait { color:var(--muted) }

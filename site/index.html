@@ -148,6 +148,25 @@
           <textarea id="manual-copy" readonly hidden aria-label="Select text to copy"></textarea>
         </div>
       </details>
+      <details id="recap" class="panel" hidden>
+        <summary>Daily recap <span id="recap-date"></span></summary>
+        <div class="share-content">
+          <p id="recap-wait">Results will appear after settlement, scheduled for 4:15 PM ET.</p>
+          <div id="recap-actions" hidden>
+            <h3>Reply to the morning post</h3>
+            <p id="recap-reply"></p>
+            <div class="actions"><button id="recap-copy-reply">Copy reply</button></div>
+            <h3>Standalone post</h3>
+            <p id="recap-main"></p>
+            <div class="actions">
+              <button id="recap-copy-main">Copy post for X</button>
+              <button id="recap-download">Download chart PNG</button>
+            </div>
+          </div>
+          <p id="recap-status" role="status"></p>
+          <textarea id="recap-manual" readonly hidden aria-label="Select recap to copy"></textarea>
+        </div>
+      </details>
       <details id="forecast-details" hidden>
         <summary>Forecast details</summary>
         <div id="evidence"></div>

@@ -60,12 +60,52 @@ function showEvidence(r) {
   });
 }
 
+async function copyText(value, label, status = "copy-status", manual = "manual-copy") {
+  try {
+    await navigator.clipboard.writeText(value);
+    $(status).textContent = label + " copied.";
+    $(manual).hidden = true;
+  } catch {
+    const box = $(manual);
+    box.value = value;
+    box.hidden = false;
+    box.select();
+    $(status).textContent = "Copy the selected text below.";
+  }
+}
+
+function renderRecap(r, methods) {
+  const panel = $("recap");
+  const recap = buildShare(r, "recap");
+  const pending = r?.mode === "live" && r.status === "PENDING";
+  panel.hidden = !pending && !recap;
+  const key = [r?.trade_date, r?.mode, r?.status].join("/");
+  if (panel.dataset.key !== key) {
+    panel.dataset.key = key;
+    panel.open = false;
+    $("recap-status").textContent = "";
+    $("recap-manual").hidden = true;
+    $("recap-manual").value = "";
+  }
+  $("recap-actions").hidden = !recap;
+  $("recap-main").textContent = recap?.main || "";
+  $("recap-reply").textContent = recap?.reply || "";
+  if (panel.hidden) return;
+  $("recap-date").textContent = dateText(r.trade_date,true) + " · " + (pending ? "Awaiting settlement" : r.mode);
+  $("recap-wait").hidden = !pending;
+  if (!recap) return;
+  $("recap-copy-reply").onclick = () => copyText(recap.reply, "Reply", "recap-status", "recap-manual");
+  $("recap-copy-main").onclick = () => copyText(recap.main, "Post", "recap-status", "recap-manual");
+  $("recap-download").onclick = () => downloadForecast(r, methods);
+}
+
 function renderPublication(r, methods) {
   const notice = $("run-notice");
   notice.hidden = r?.mode !== "replay";
   showEvidence(r);
+  renderRecap(r, methods);
   const share = $("share");
-  const text = typeof buildShare === "function" && r && buildShare(r);
+  const text = typeof buildShare === "function" && r && buildShare(r, "morning");
   share.hidden = !text;
   if (share.dataset.day !== r?.trade_date || $("post").textContent !== (text?.main || "")) {
     $("copy-status").textContent = "";
@@ -76,21 +116,8 @@ function renderPublication(r, methods) {
   share.dataset.day = r.trade_date;
   $("share-date").textContent = dateText(r.trade_date,true) + " · " + r.mode;
   $("post").textContent = text.main;
-  async function copy(value, label) {
-    try {
-      await navigator.clipboard.writeText(value);
-      $("copy-status").textContent = label + " copied.";
-      $("manual-copy").hidden = true;
-    } catch {
-      const box = $("manual-copy");
-      box.value = value;
-      box.hidden = false;
-      box.select();
-      $("copy-status").textContent = "Copy the selected text below.";
-    }
-  }
-  $("copy-main").onclick = () => copy(text.main, "Post");
-  $("copy-reply").onclick = () => copy(text.reply, "Self-reply");
+  $("copy-main").onclick = () => copyText(text.main, "Post");
+  $("copy-reply").onclick = () => copyText(text.reply, "Self-reply");
   $("download").onclick = () => downloadForecast(r, methods);
 }
 

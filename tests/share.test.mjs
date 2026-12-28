@@ -178,3 +178,25 @@ test("retain long Unicode reasons, omit technical terms and use trusted names", 
   row.predictions.claude.reason = "CRPS, σ, p↑, 20d vol and falling yields.";
   assert.match(check(row).main, /Claude cited falling yields\./);
 });
+
+test("recap is settlement-only and morning copy stays frozen", () => {
+  for (const r of replays.flatMap(r => [r,live(r)])) {
+    assert.equal(buildShare(pending(r), "recap"), null);
+    assert.deepEqual(buildShare(pending(r),"morning"), buildShare(r,"morning"));
+    const {main,reply} = buildShare(r,"recap");
+    for (const text of [main,reply]) {
+      assert.equal(text.startsWith("[Replay]"), r.mode === "replay");
+      assert.ok(text.includes("$" + r.actual_close.toFixed(2)));
+      assert.match(text,/Closest price: /);
+      assert.match(text,/Best overall: /);
+      assert.doesNotMatch(text,/CRPS|σ|https?:/i);
+    }
+    assert.equal(main.match(/^\d+\. /gm).length,8);
+  }
+  for (const mode of ["mock","mixed","preview"]) assert.equal(buildShare({...replay(24),mode},"recap"),null);
+  assert.equal(buildShare({...replay(24),actual_close:null},"recap"),null);
+  const {main,reply} = buildShare(replay(24),"recap");
+  assert.match(reply,/Gemini, GPT, and Kimi missed by \$3.29/);
+  assert.match(main,/1\. GPT .*\n1\. Kimi .*\n3\. Gemini/);
+  assert.match(main,/7 of 8 ranges included/);
+});
