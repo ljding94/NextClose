@@ -1,12 +1,9 @@
 name: NextClose daily
 on:
   schedule:
-    # UTC trigger windows cover both EDT and EST. Check Eastern time on the runner.
-    - cron: '47 12,13 * * 1-5'
-    - cron: '5 13,14 * * 1-5'
-    - cron: '15,35 20,21 * * 1-5'
-    - cron: '45 21,22 * * 1-5'
-    - cron: '17 23 * * 1-5'
+    # Eligibility is based on runner time, even if an earlier tick arrives hours late.
+    - cron: '5,47 7-14 * * 1-5'
+    - cron: '15,35 15-23 * * 1-5'
   workflow_dispatch:
     inputs:
       operation:
@@ -28,25 +25,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 48
     env:
-      OPERATION: ${{ inputs.operation || ((startsWith(github.event.schedule, '47 ') || startsWith(github.event.schedule, '5 ')) && 'forecast' || 'settle') }}
       MPLBACKEND: Agg
     steps:
-      - name: Check Eastern time before installing dependencies
-        id: gate
-        shell: bash
-        run: |
-          now=$(TZ=America/New_York date +%H%M)
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] ||
-             [[ "$OPERATION" == forecast && "$now" > 0839 && "$now" < 0920 ]] ||
-             [[ "$OPERATION" == settle && "$now" > 1614 ]]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Outside the Eastern $OPERATION window at $now"
-          fi
-      - if: steps.gate.outputs.run == 'true'
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: main
+      - name: Classify trigger by actual Eastern time
+        id: gate
+        env:
+          REQUESTED: ${{ inputs.operation || 'auto' }}
+        run: python3 -m arena.publication gate "$REQUESTED"
       - if: steps.gate.outputs.run == 'true'
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -55,23 +43,38 @@ jobs:
       - if: steps.gate.outputs.run == 'true'
         run: python -m pip install -q -r requirements.txt
       - name: Run forecast and settlement tests
-        if: env.OPERATION == 'check'
+        if: steps.gate.outputs.operation == 'check'
         run: |
           python -m unittest discover -s tests
           git push --dry-run origin HEAD:main
+          if [[ -f predictions/${{ steps.gate.outputs.day }}.json ]]; then
+            python -m arena.publication "${{ steps.gate.outputs.day }}" check
+          fi
       - name: Run daily operation
         if: steps.gate.outputs.run == 'true'
         env:
-          OPENROUTER_API_KEY: ${{ env.OPERATION != 'settle' && secrets.OPENROUTER_API_KEY || '' }}
-        run: python -m arena.daily "$OPERATION"
+          OPENROUTER_API_KEY: ${{ steps.gate.outputs.operation != 'settle' && secrets.OPENROUTER_API_KEY || '' }}
+        run: python -m arena.daily "${{ steps.gate.outputs.operation }}"
       - name: Publish the frozen record and scoreboard
-        if: steps.gate.outputs.run == 'true' && env.OPERATION != 'check'
+        if: steps.gate.outputs.run == 'true' && steps.gate.outputs.operation != 'check'
         run: |
+          OPERATION=${{ steps.gate.outputs.operation }}
           mkdir -p data/packets predictions
           git add data/packets predictions site/data/scoreboard.json
-          if git diff --cached --quiet; then exit 0; fi
+          if git diff --cached --quiet; then
+            echo "No new commit. Checking existing production result." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "NextClose $OPERATION $(TZ=America/New_York date +%F)"
           git pull --rebase origin main
+          if [[ "$OPERATION" == forecast && $(TZ=America/New_York date +%H%M) > 0929 ]]; then
+            echo "::error::Missed pre-open publication deadline"
+            exit 1
+          fi
           git push origin HEAD:main
+          echo "Published $OPERATION commit $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify public scoreboard against frozen predictions
+        if: steps.gate.outputs.run == 'true' && steps.gate.outputs.operation != 'check'
+        run: python -m arena.publication "${{ steps.gate.outputs.day }}" "${{ steps.gate.outputs.operation }}"
