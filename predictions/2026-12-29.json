@@ -299,14 +299,113 @@
   "season": 1,
   "season_name": "Season 1",
   "settlement": {
-    "actual_close": null,
-    "actual_direction": null,
-    "actual_pct_change": null,
-    "baseline_results": {},
+    "actual_close": 736.27,
+    "actual_direction": "DOWN",
+    "actual_pct_change": -0.3128,
+    "baseline_results": {
+      "always_up": {
+        "abs_error_pct": 0.3528,
+        "crps": 0.277684,
+        "directional_correct": false,
+        "directional_outcome": "MISS",
+        "in_1sigma": true,
+        "mu_pct": 0.04,
+        "sigma_pct": 0.972,
+        "sigma_source": "vix_1d_implied",
+        "z_score": -0.363
+      },
+      "premarket_flat": {
+        "abs_error_pct": 0.3047,
+        "crps": 0.264948,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "mu_pct": -0.0081,
+        "sigma_pct": 0.972,
+        "sigma_source": "vix_1d_implied",
+        "z_score": -0.3135
+      },
+      "same_as_yesterday": {
+        "abs_error_pct": 0.0899,
+        "crps": 0.230466,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "mu_pct": -0.2229,
+        "sigma_pct": 0.972,
+        "sigma_source": "vix_1d_implied",
+        "z_score": -0.0925
+      }
+    },
     "prev_close": 738.58,
-    "results": {},
-    "settled_at_utc": null,
-    "status": "PENDING"
+    "results": {
+      "claude": {
+        "abs_error_pct": 0.2928,
+        "crps": 0.208447,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.4306
+      },
+      "deepseek": {
+        "abs_error_pct": 0.2328,
+        "crps": 0.276647,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.2116
+      },
+      "gemini": {
+        "abs_error_pct": 0.2628,
+        "crps": 0.240724,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.292
+      },
+      "glm": {
+        "abs_error_pct": 0.1628,
+        "crps": 0.25543,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.155
+      },
+      "gpt": {
+        "abs_error_pct": 0.2528,
+        "crps": 0.220516,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.3121
+      },
+      "grok": {
+        "abs_error_pct": 0.1928,
+        "crps": 0.270511,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.1753
+      },
+      "kimi": {
+        "abs_error_pct": 0.2128,
+        "crps": 0.262526,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.2027
+      },
+      "meta": {
+        "abs_error_pct": 0.1928,
+        "crps": 0.281614,
+        "directional_correct": true,
+        "directional_outcome": "HIT",
+        "in_1sigma": true,
+        "z_score": -0.1677
+      }
+    },
+    "settled_at_utc": "2026-12-29T21:18:11Z",
+    "status": "SETTLED"
   },
   "trade_date": "2026-12-29",
   "trailing_20d_vol_pct": 1.2949,
