@@ -47,3 +47,15 @@ After a change or a no-op, eligible daily jobs now fetch the public scoreboard a
 [Check run 52540931857](https://github.com/ljding94/NextClose/actions/runs/52540931857) passed 44 offline Python tests and verified the December 29 live row from GitHub's runner without inference. Local checks also verified the December 28 settled row, and mobile browser checks confirmed both dates on the public website. No production forecast or packet changed in this repair.
 
 The new schedule still depends on GitHub delivering a trigger within the allowed window. The independent Orca monitor remains enabled. Only an unassisted trading-day forecast and settlement can verify scheduling end to end. No extra paid service was added.
+
+## December 29 settlement follow-up
+
+At 16:17 ET, main and production both showed eight pending forecasts. No daily run was active or queued. The Actions API listed zero scheduled runs between 09:25 and 16:18 ET after the schedule change. At 16:36 the last scheduled run was still the previous evening's. No runner or time gate received the expected job in time. GitHub's records cannot distinguish a dropped event from a delayed one.
+
+One [settlement-only dispatch](https://github.com/ljding94/NextClose/actions/runs/52615787372) at 16:17:39 produced [4e90aed](https://github.com/ljding94/NextClose/commit/4e90aed) at 16:18:12. Cloudflare finished at 16:19:18 and the public check passed at 16:19:51. Offline scoring reproduced all eight model scores and three baselines at $736.27. Only settlement changed in the prediction record. The packet remained byte-identical. No inference was repeated.
+
+### Independent settlement start
+
+On the designated Eastern-time Mac, run `python3 ops/install_settle_trigger.py` once and after script changes. This installs a standalone copy and a user LaunchAgent. At 16:16 local time on weekdays it gives the GitHub schedule a minute's head start, then checks main for today's pending eight-model live record, active daily runs and a changed branch head. It can request only settlement. The Eastern gate closes at 16:30 even on late wake. GitHub concurrency and the existing settled-record check guard against a schedule arriving during dispatch. No local forecast task or additional monitor was added.
+
+This requires a logged-in Mac awake during the window, network, Python and authenticated Homebrew gh access. Check `~/Library/Logs/NextClose-settle.log`. To disable, run `launchctl bootout gui/$(id -u)/com.ljding.nextclose.settle` and remove `~/Library/LaunchAgents/com.ljding.nextclose.settle.plist`. A dry run cannot prove future unattended delivery. Morning forecasts still depend on timely scheduling and the existing independent monitor.
