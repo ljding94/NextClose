@@ -165,7 +165,6 @@
       const close = Number.isFinite(record.actual_close) ? " ($" + record.actual_close.toFixed(2) + ")" : "";
       if (edition === "recap") {
         if (!close || calls.length !== names.size) return null;
-        const ranked = [...calls].sort((a,b) => a.crps - b.crps);
         const winners = group => new Intl.ListFormat("en").format(group.map(p => p.name));
         const correct = calls.filter(p => Math.sign(p.mu_pct) === Math.sign(actual)).length;
         const covered = calls.filter(p => distance(p) <= p.sigma_pct + 1e-12).length;
@@ -179,9 +178,7 @@
           "Forecasts: " + tally, correct + " of " + calls.length + " got the direction right.",
           covered + " of " + calls.length + " ranges included the close.", "",
           point, overall, baseline, "", overview, "",
-          "Ranked by price and range", ...ranked.map(p =>
-            (ranked.findIndex(q => q.crps === p.crps) + 1) + ". " + p.name + " " + value(p.mu_pct)),
-          "", rationale(lead, mode)].join("\n").trim();
+          rationale(lead, mode)].join("\n").trim();
         return { main, reply };
       }
       const lines = [title, "SPY closed " + percent(actual) + close, tally, "", overview, ""];

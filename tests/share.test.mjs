@@ -196,12 +196,13 @@ test("recap is settlement-only and morning copy stays frozen", () => {
       assert.match(text,/Best overall: /);
       assert.doesNotMatch(text,/CRPS|σ|https?:/i);
     }
-    assert.equal(main.match(/^\d+\. /gm).length,8);
+    assert.doesNotMatch(main, /Ranked by price and range|^\d+\. /m);
   }
   for (const mode of ["mock","mixed","preview"]) assert.equal(buildShare({...replay(24),mode},"recap"),null);
   assert.equal(buildShare({...replay(24),actual_close:null},"recap"),null);
   const {main,reply} = buildShare(replay(24),"recap");
   assert.match(reply,/Gemini, GPT, and Kimi missed by \$3.29/);
-  assert.match(main,/1\. GPT .*\n1\. Kimi .*\n3\. Gemini/);
+  assert.match(main,/Best overall: GPT and Kimi/);
+  assert.match(main,/Highest · .*\nLowest · .*\nBaseline · /);
   assert.match(main,/7 of 8 ranges included/);
 });
