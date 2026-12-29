@@ -203,7 +203,7 @@
       const lead = calls.reduce((a, b) =>
         Math.abs(b.mu_pct - flat.mu_pct) > Math.abs(a.mu_pct - flat.mu_pct) ? b : a);
       main = [title, "Where will SPY close?", tally, "", overview, "", comparison,
-        "", "Closing forecasts", forecasts, "", rationale(lead, mode)].join("\n").trim() + signoff;
+        "", rationale(lead, mode)].join("\n").trim() + signoff;
       reply = tag + "SPY calls for " + day + ":\n" + ranges + footer;
     }
     if (jargon.test(main) || jargon.test(reply)) return null;

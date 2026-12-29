@@ -48,7 +48,12 @@ function check(row) {
   assert.equal(reply.split(link).length, 2);
   assert.match(main, /NextClose · /);
   const breakdown = main;
-  for (const id of Object.keys(row.predictions)) assert.ok(main.includes(label[id] + ": $"));
+  if (row.status === "SETTLED") {
+    for (const id of Object.keys(row.predictions)) assert.ok(main.includes(label[id] + ": $"));
+  } else {
+    assert.doesNotMatch(main, /Closing forecasts|^\w+: \$/m);
+    assert.match(main, /separates the highest and lowest calls/);
+  }
   const changes = Object.entries(row.predictions).filter(([id]) => label[id]).map(([,p]) => p.mu_pct);
   for (const [key, change] of [["Highest", Math.max(...changes)], ["Lowest", Math.min(...changes)],
       ["Baseline", row.premarket_flat_baseline.mu_pct]]) {
