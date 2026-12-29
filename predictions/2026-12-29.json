@@ -1,0 +1,314 @@
+{
+  "baseline_sigma_source": "vix_1d_implied",
+  "brand_name": "NextClose",
+  "created_at_utc": "2026-12-29T14:12:17Z",
+  "cutoff_et": "2026-12-29 09:10 ET",
+  "cutoff_utc": "2026-12-29T14:10:00Z",
+  "day_number": 2,
+  "market_session": "regular_1600_et",
+  "mode": "live",
+  "packet_path": "data/packets/2026-12-29.json",
+  "packet_sha256": "9e32b16898a4c009327094e2f5e14bf07b9485cc7687357fe8eb9cf272e8ef62",
+  "predictions": {
+    "claude": {
+      "display_name": "Claude",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.488268,
+      "latency_ms": 1612,
+      "model_id": "anthropic/claude-opus-5.6",
+      "mu_pct": -0.02,
+      "raw_model": "anthropic/claude-opus-5.6",
+      "reason": "SPY premarket is flat, with yields above 5% and QQQ/IWM slightly soft; VIX near 15 and a quiet holiday week argue for sigma below the 0.97% implied move.",
+      "sigma_pct": 0.68,
+      "usage": {
+        "completion_tokens": 99,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.015128,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00198,
+          "upstream_inference_cost": 0.015128,
+          "upstream_inference_prompt_cost": 0.013148
+        },
+        "is_byok": false,
+        "prompt_tokens": 3287,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 3386
+      }
+    },
+    "deepseek": {
+      "display_name": "DeepSeek",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.471012,
+      "latency_ms": 32535,
+      "model_id": "deepseek/deepseek-v4-pro-0813",
+      "mu_pct": -0.08,
+      "raw_model": "deepseek/deepseek-v4-pro-0813",
+      "reason": "Premarket SPY flat (-0.01%) but QQQ/IWM lower and 10Y above 5% ahead of Fed minutes; VIX 1-day ±0.97% and realized ±1.29% anchor uncertainty.",
+      "sigma_pct": 1.1,
+      "usage": {
+        "completion_tokens": 5528,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 5453
+        },
+        "cost": 0.0256492,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.0237704,
+          "upstream_inference_cost": 0.0256492,
+          "upstream_inference_prompt_cost": 0.0018788
+        },
+        "is_byok": false,
+        "prompt_tokens": 2440,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 7968
+      }
+    },
+    "gemini": {
+      "display_name": "Gemini",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.477848,
+      "latency_ms": 4321,
+      "model_id": "google/gemini-4-carbon",
+      "mu_pct": -0.05,
+      "raw_model": "google/gemini-4-carbon",
+      "reason": "Flat SPY premarket (-0.01%) with mild QQQ/IWM/TLT weakness and 10Y yields above 5% offsets year-end calm; volatility anchored below 0.97% VIX implied move.",
+      "sigma_pct": 0.9,
+      "usage": {
+        "completion_tokens": 77,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.01314,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00154,
+          "upstream_inference_cost": 0.01314,
+          "upstream_inference_prompt_cost": 0.0116
+        },
+        "is_byok": false,
+        "prompt_tokens": 2900,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2977
+      }
+    },
+    "glm": {
+      "display_name": "GLM",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.443202,
+      "latency_ms": 594,
+      "model_id": "z-ai/glm-5.4",
+      "mu_pct": -0.15,
+      "raw_model": "z-ai/glm-5.4",
+      "reason": "Flat SPY premarket (-0.01%) but rising 10Y yield above 5% and mixed ETF premarket point slightly lower; sigma between VIX implied 0.97% and realized 1.29%.",
+      "sigma_pct": 1.05,
+      "usage": {
+        "completion_tokens": 72,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.00069984,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.000144,
+          "upstream_inference_cost": 0.00069984,
+          "upstream_inference_prompt_cost": 0.00055584
+        },
+        "is_byok": false,
+        "prompt_tokens": 2316,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 128,
+          "video_tokens": 0
+        },
+        "total_tokens": 2388
+      }
+    },
+    "gpt": {
+      "display_name": "GPT",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.470476,
+      "latency_ms": 2806,
+      "model_id": "openai/gpt-6.3-astra",
+      "mu_pct": -0.06,
+      "raw_model": "openai/gpt-6.3-astra",
+      "reason": "SPY is flat premarket, but weaker QQQ and IWM and rising yields tilt risk lower; a quiet calendar favors volatility below the 0.97% implied move.",
+      "sigma_pct": 0.81,
+      "usage": {
+        "completion_tokens": 62,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.024734,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00248,
+          "upstream_inference_cost": 0.024734,
+          "upstream_inference_prompt_cost": 0.022254
+        },
+        "is_byok": false,
+        "prompt_tokens": 2226,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 2223,
+          "cache_write_tokens_details": {
+            "ttl_12h_tokens": 0,
+            "ttl_30m_tokens": 2223
+          },
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2288
+      }
+    },
+    "grok": {
+      "display_name": "Grok",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.456565,
+      "latency_ms": 18013,
+      "model_id": "x-ai/grok-4.7",
+      "mu_pct": -0.12,
+      "raw_model": "x-ai/grok-4.7",
+      "reason": "Flat SPY premarket lags softer QQQ/IWM and weaker TLT with the 10-year above 5%; VIX implies ±0.97% vs 1.29% realized, so a mild negative drift.",
+      "sigma_pct": 1.1,
+      "usage": {
+        "completion_tokens": 1223,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 1153
+        },
+        "cost": 0.013058,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.007338,
+          "upstream_inference_cost": 0.013058,
+          "upstream_inference_prompt_cost": 0.00572
+        },
+        "is_byok": false,
+        "prompt_tokens": 3724,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 1152,
+          "video_tokens": 0
+        },
+        "total_tokens": 4947
+      }
+    },
+    "kimi": {
+      "display_name": "Kimi",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.462063,
+      "latency_ms": 23565,
+      "model_id": "moonshotai/kimi-k3.1-pro",
+      "mu_pct": -0.1,
+      "raw_model": "moonshotai/kimi-k3.1-pro",
+      "reason": "Flat SPY premarket, softer QQQ/IWM and rising yields favor a slight negative bias; VIX implies 0.97% versus 1.29% trailing realized volatility.",
+      "sigma_pct": 1.05,
+      "usage": {
+        "completion_tokens": 566,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 508
+        },
+        "cost": 0.005831928,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.0045846,
+          "upstream_inference_cost": 0.005831928,
+          "upstream_inference_prompt_cost": 0.001247328
+        },
+        "is_byok": false,
+        "prompt_tokens": 2360,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 64,
+          "video_tokens": 0
+        },
+        "total_tokens": 2926
+      }
+    },
+    "meta": {
+      "display_name": "Meta",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.458447,
+      "latency_ms": 1927,
+      "model_id": "meta/muse-wonder",
+      "mu_pct": -0.12,
+      "raw_model": "meta/muse-wonder",
+      "reason": "SPY premarket flat at -0.01% with QQQ -0.15% and IWM -0.18%, yields above 5% and Cuba geopolitical risk, versus 0.97% VIX implied and 1.29% realized vol.",
+      "sigma_pct": 1.15,
+      "usage": {
+        "completion_tokens": 337,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 253
+        },
+        "cost": 0.015588,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00674,
+          "upstream_inference_cost": 0.015588,
+          "upstream_inference_prompt_cost": 0.008848
+        },
+        "is_byok": false,
+        "prompt_tokens": 2212,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2549
+      }
+    }
+  },
+  "premarket_pct": -0.0081,
+  "premarket_snapshot_utc": "2026-12-29T14:05:00Z",
+  "premarket_source": "yfinance:SPY_prepost",
+  "prior_close_date": "2026-12-28",
+  "prior_spy_close": 738.58,
+  "prior_spy_pct_change": -0.2229,
+  "prompt_version": "s1-v2.2-nextclose",
+  "realized_vol_20d_pct": 1.2949,
+  "schema_version": "2.0",
+  "season": 1,
+  "season_name": "Season 1",
+  "settlement": {
+    "actual_close": null,
+    "actual_direction": null,
+    "actual_pct_change": null,
+    "baseline_results": {},
+    "prev_close": 738.58,
+    "results": {},
+    "settled_at_utc": null,
+    "status": "PENDING"
+  },
+  "trade_date": "2026-12-29",
+  "trailing_20d_vol_pct": 1.2949,
+  "vix_1d_implied_pct": 0.972
+}
