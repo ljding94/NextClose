@@ -6,6 +6,10 @@ on:
     - cron: '15,35 15-23 * * 1-5'
   workflow_dispatch:
     inputs:
+      expected_day:
+        type: string
+        description: Optional Eastern date for a guarded dispatch (YYYY-MM-DD)
+        required: false
       operation:
         type: choice
         description: Check runs offline forecasts and checks market and API access without billing
@@ -33,6 +37,7 @@ jobs:
       - name: Classify trigger by actual Eastern time
         id: gate
         env:
+          EXPECTED_DAY: ${{ inputs.expected_day }}
           REQUESTED: ${{ inputs.operation || 'auto' }}
         run: python3 -m arena.publication gate "$REQUESTED"
       - if: steps.gate.outputs.run == 'true'

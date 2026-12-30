@@ -13,7 +13,9 @@ from .calendar_utils import is_trading_day
 ET = ZoneInfo("America/New_York")
 
 
-def action(now, requested="auto"):
+def action(now, requested="auto", expected_day=""):
+    if expected_day and expected_day != now.astimezone(ET).date().isoformat():
+        raise ValueError("Dispatch date does not match the Eastern session")
     if requested == "check":
         return requested
     local = now.astimezone(ET)
@@ -92,7 +94,7 @@ def verify(day, operation):
 if __name__ == "__main__":
     if sys.argv[1] == "gate":
         now = datetime.now(ET)
-        op = action(now, sys.argv[2])
+        op = action(now, sys.argv[2], os.getenv("EXPECTED_DAY"))
         run = op in {"forecast", "settle", "check"}
         report(f"{now.isoformat()} · {os.getenv('GITHUB_EVENT_NAME')} · {op}" +
                ("" if run else " · skipped, no publication"))

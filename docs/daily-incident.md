@@ -61,3 +61,21 @@ On the designated Eastern-time Mac, run `python3 ops/install_settle_trigger.py` 
 This requires a logged-in Mac awake during the window, network, Python and authenticated Homebrew gh access. Check `~/Library/Logs/NextClose-settle.log`. To disable, run `launchctl bootout gui/$(id -u)/com.ljding.nextclose.settle` and remove `~/Library/LaunchAgents/com.ljding.nextclose.settle.plist`. A dry run cannot prove future unattended delivery. Morning forecasts still depend on timely scheduling and the existing independent monitor.
 
 The first [scheduled run after recovery](https://github.com/ljding94/NextClose/actions/runs/52618989803) appeared at 16:36:25 ET. At 16:36:58 it found no pending records and verified the public settlement without another write. This confirms safe handling of a later trigger. It does not identify which cron tick arrived. Read-only trigger tests against the original pending revision and settled main returned dispatch and skip respectively.
+
+## December 30 morning failover
+
+At 09:06:22 ET the active daily workflow had no queued or running job. Neither main nor the public scoreboard had a December 30 forecast. GitHub listed zero scheduled runs from 07:00 to 09:06:30 ET, including the nominal 08:47 and 09:05 starts. The last [scheduled run](https://github.com/ljding94/NextClose/actions/runs/52664967572) was at 21:42:16 ET on December 29. The four scheduled runs visible from December 28 UTC through this check all had identical creation and run-start timestamps. The evidence points to missing or delayed event delivery before run creation. GitHub exposes no reason for an absent run.
+
+A single [forecast dispatch](https://github.com/ljding94/NextClose/actions/runs/52766261756) at 09:06:30 ET started its job at 09:06:39 and reached the daily operation at 09:06:57, in time to wait for the normal 09:10 cutoff.
+
+### Morning operations
+
+Run `python3 ops/install_settle_trigger.py --forecast` on the designated Eastern-time Mac after changes to the trigger or calendar. The installer bundles the checked-in calendar and trigger independently of the checkout. It leaves settlement and Orca monitoring unchanged. The Mac must be awake, logged in and connected with authenticated Homebrew gh. Look in `~/Library/Logs/NextClose-forecast.log` for results. Disable with `launchctl bootout gui/$(id -u)/com.ljding.nextclose.forecast` and remove `~/Library/LaunchAgents/com.ljding.nextclose.forecast.plist`.
+
+The one-shot LaunchAgent starts at 09:02 local time. It permits only a trading day from 09:02 up to 09:05 ET, including after wake. It skips a saved packet or prediction, any active daily job, a completed attempt since 08:40, or a changing main branch. Missing GitHub access or a truncated tree blocks dispatch. It sends only a date-bound forecast request. GitHub serializes daily jobs, checks the Eastern date and saved forecasts, and enforces the original cutoff and deadlines. A simultaneous GitHub schedule can still queue a second job. A saved forecast makes that job a no-op.
+
+After 09:05 the existing Orca monitor handles exceptions. Check active runs, logs, packet and forecast before intervention. A failed attempt may already have incurred charges. Never backfill or rerun a saved forecast. During installation a temporary read-only launchd probe using the packaged code confirmed authenticated GitHub access and skipped the active job. Unattended dispatch still needs confirmation on an eligible morning.
+
+### Verified outcome
+
+[Forecast commit 762f7ca](https://github.com/ljding94/NextClose/commit/762f7ca) landed at 09:10:48 ET with eight live forecasts, a 09:10 cutoff and the five-minute SPY bar starting at 09:05. Only the new packet, new record and scoreboard changed. The workflow verified the public row against all eight frozen forecasts at 09:11:50 ET. Cloudflare recorded build success at 09:11:52. Mobile Chrome opened on December 30 with nine rows including the baseline and a matching copied morning summary. No trading day was missed.
