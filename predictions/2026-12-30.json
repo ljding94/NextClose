@@ -1,0 +1,314 @@
+{
+  "baseline_sigma_source": "vix_1d_implied",
+  "brand_name": "NextClose",
+  "created_at_utc": "2026-12-30T14:10:04Z",
+  "cutoff_et": "2026-12-30 09:10 ET",
+  "cutoff_utc": "2026-12-30T14:10:00Z",
+  "day_number": 3,
+  "market_session": "regular_1600_et",
+  "mode": "live",
+  "packet_path": "data/packets/2026-12-30.json",
+  "packet_sha256": "576afa057eadb30a74b5541aa716df65284271b8592d40df56c5297523bc14f7",
+  "predictions": {
+    "claude": {
+      "display_name": "Claude",
+      "implied_direction": "UP",
+      "implied_p_up": 0.558457,
+      "latency_ms": 1712,
+      "model_id": "anthropic/claude-opus-5.6",
+      "mu_pct": 0.1,
+      "raw_model": "anthropic/claude-opus-5.6",
+      "reason": "SPY premarket +0.14% and QQQ +0.50% lean slightly positive; VIX 15.6 and thin year-end trade suggest a modest range, with Fed minutes and rising yields as risks.",
+      "sigma_pct": 0.68,
+      "usage": {
+        "completion_tokens": 103,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.01522,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00206,
+          "upstream_inference_cost": 0.01522,
+          "upstream_inference_prompt_cost": 0.01316
+        },
+        "is_byok": false,
+        "prompt_tokens": 3290,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 3393
+      }
+    },
+    "deepseek": {
+      "display_name": "DeepSeek",
+      "implied_direction": "UP",
+      "implied_p_up": 0.550259,
+      "latency_ms": 1474,
+      "model_id": "deepseek/deepseek-v4-pro-0813",
+      "mu_pct": 0.12,
+      "raw_model": "deepseek/deepseek-v4-pro-0813",
+      "reason": "SPY premarket +0.14%, QQQ +0.50%, IWM +0.13%, but TLT lower and Fed minutes ahead; VIX 1-day ±0.98% anchors uncertainty.",
+      "sigma_pct": 0.95,
+      "usage": {
+        "completion_tokens": 66,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.0033726,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00026136,
+          "upstream_inference_cost": 0.0033726,
+          "upstream_inference_prompt_cost": 0.00311124
+        },
+        "is_byok": false,
+        "prompt_tokens": 2357,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2423
+      }
+    },
+    "gemini": {
+      "display_name": "Gemini",
+      "implied_direction": "UP",
+      "implied_p_up": 0.564758,
+      "latency_ms": 8816,
+      "model_id": "google/gemini-4-carbon",
+      "mu_pct": 0.15,
+      "raw_model": "google/gemini-4-carbon",
+      "reason": "SPY pre-market gains +0.14% alongside QQQ +0.50%, while sigma reflects VIX 1-day implied 0.98% tempered by recent holiday-week calm ahead of Fed minutes.",
+      "sigma_pct": 0.92,
+      "usage": {
+        "completion_tokens": 357,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 282
+        },
+        "cost": 0.0188,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00714,
+          "upstream_inference_cost": 0.0188,
+          "upstream_inference_prompt_cost": 0.01166
+        },
+        "is_byok": false,
+        "prompt_tokens": 2915,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 3272
+      }
+    },
+    "glm": {
+      "display_name": "GLM",
+      "implied_direction": "UP",
+      "implied_p_up": 0.556798,
+      "latency_ms": 485,
+      "model_id": "z-ai/glm-5.4",
+      "mu_pct": 0.15,
+      "raw_model": "z-ai/glm-5.4",
+      "reason": "SPY premarket +0.14% with QQQ +0.50% and futures higher, but Fed minutes and January hike worries cap gains; sigma near VIX 1-day 0.98%.",
+      "sigma_pct": 1.05,
+      "usage": {
+        "completion_tokens": 69,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.0030468,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.000276,
+          "upstream_inference_cost": 0.0030468,
+          "upstream_inference_prompt_cost": 0.0027708
+        },
+        "is_byok": false,
+        "prompt_tokens": 2309,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2378
+      }
+    },
+    "gpt": {
+      "display_name": "GPT",
+      "implied_direction": "UP",
+      "implied_p_up": 0.576431,
+      "latency_ms": 3299,
+      "model_id": "openai/gpt-6.3-astra",
+      "mu_pct": 0.16,
+      "raw_model": "openai/gpt-6.3-astra",
+      "reason": "SPY +0.14% and QQQ +0.50% premarket favor modest gains, while rising yields and Fed minutes temper optimism despite calmer recent trading.",
+      "sigma_pct": 0.83,
+      "usage": {
+        "completion_tokens": 59,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.024614,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00236,
+          "upstream_inference_cost": 0.024614,
+          "upstream_inference_prompt_cost": 0.022254
+        },
+        "is_byok": false,
+        "prompt_tokens": 2226,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 2223,
+          "cache_write_tokens_details": {
+            "ttl_12h_tokens": 0,
+            "ttl_30m_tokens": 2223
+          },
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2285
+      }
+    },
+    "grok": {
+      "display_name": "Grok",
+      "implied_direction": "UP",
+      "implied_p_up": 0.542662,
+      "latency_ms": 23687,
+      "model_id": "x-ai/grok-4.7",
+      "mu_pct": 0.12,
+      "raw_model": "x-ai/grok-4.7",
+      "reason": "Premarket SPY +0.14% and QQQ +0.50% support a small gain, but rising yields and Fed minutes argue for only a modest lift and vol near 1.1%.",
+      "sigma_pct": 1.12,
+      "usage": {
+        "completion_tokens": 845,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 776
+        },
+        "cost": 0.010794,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00507,
+          "upstream_inference_cost": 0.010794,
+          "upstream_inference_prompt_cost": 0.005724
+        },
+        "is_byok": false,
+        "prompt_tokens": 3726,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 1152,
+          "video_tokens": 0
+        },
+        "total_tokens": 4571
+      }
+    },
+    "kimi": {
+      "display_name": "Kimi",
+      "implied_direction": "UP",
+      "implied_p_up": 0.568057,
+      "latency_ms": 2172,
+      "model_id": "moonshotai/kimi-k3.1-pro",
+      "mu_pct": 0.18,
+      "raw_model": "moonshotai/kimi-k3.1-pro",
+      "reason": "SPY is +0.14% premarket and QQQ +0.50%, but Fed minutes and higher yields temper the bias; sigma blends 0.98% VIX and 1.29% realized vol.",
+      "sigma_pct": 1.05,
+      "usage": {
+        "completion_tokens": 347,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 273
+        },
+        "cost": 0.00352936,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.0022555,
+          "upstream_inference_cost": 0.00352936,
+          "upstream_inference_prompt_cost": 0.00127386
+        },
+        "is_byok": false,
+        "prompt_tokens": 2359,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2706
+      }
+    },
+    "meta": {
+      "display_name": "Meta",
+      "implied_direction": "UP",
+      "implied_p_up": 0.554233,
+      "latency_ms": 1694,
+      "model_id": "meta/muse-wonder",
+      "mu_pct": 0.15,
+      "raw_model": "meta/muse-wonder",
+      "reason": "SPY premarket +0.14% with QQQ +0.50% offsets higher yields ahead of Fed minutes; sigma blends VIX 0.98% implied with 1.29% realized vol.",
+      "sigma_pct": 1.1,
+      "usage": {
+        "completion_tokens": 328,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 253
+        },
+        "cost": 0.0154,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00656,
+          "upstream_inference_cost": 0.0154,
+          "upstream_inference_prompt_cost": 0.00884
+        },
+        "is_byok": false,
+        "prompt_tokens": 2210,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2538
+      }
+    }
+  },
+  "premarket_pct": 0.1372,
+  "premarket_snapshot_utc": "2026-12-30T14:05:00Z",
+  "premarket_source": "yfinance:SPY_prepost",
+  "prior_close_date": "2026-12-29",
+  "prior_spy_close": 736.27,
+  "prior_spy_pct_change": -0.3128,
+  "prompt_version": "s1-v2.2-nextclose",
+  "realized_vol_20d_pct": 1.2915,
+  "schema_version": "2.0",
+  "season": 1,
+  "season_name": "Season 1",
+  "settlement": {
+    "actual_close": null,
+    "actual_direction": null,
+    "actual_pct_change": null,
+    "baseline_results": {},
+    "prev_close": 736.27,
+    "results": {},
+    "settled_at_utc": null,
+    "status": "PENDING"
+  },
+  "trade_date": "2026-12-30",
+  "trailing_20d_vol_pct": 1.2915,
+  "vix_1d_implied_pct": 0.9796
+}
