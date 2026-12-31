@@ -1,0 +1,268 @@
+{
+  "packet_sha256": "86a4feea22eb8e11961f0d25755b158d40a62cd32720fb326cf9afdf75cef898",
+  "payload": {
+    "brand": "NextClose",
+    "cutoff_et": "2026-12-31 09:10 ET",
+    "cutoff_utc": "2026-12-31T14:10:00Z",
+    "headlines": [
+      {
+        "published_utc": "2026-12-31T13:55:00Z",
+        "source": "MarketWatch",
+        "title": "How do you stack up financially against your peers? Our most-read money stories answer that question and nine more worth asking in 2027."
+      },
+      {
+        "published_utc": "2026-12-31T13:30:00Z",
+        "source": "MarketWatch",
+        "title": "Social Security’s future, Dolly Parton’s estate and college kids moving into retirement communities: Here are the most popular retirement stories of 2026"
+      },
+      {
+        "published_utc": "2026-12-31T13:28:05Z",
+        "source": "CNBC Top News",
+        "title": "Nike: Just buy it — for less, says Mike Khouw"
+      },
+      {
+        "published_utc": "2026-12-31T13:15:00Z",
+        "source": "MarketWatch",
+        "title": "The year’s most popular Moneyist letter came from a Walmart worker in his 70s"
+      },
+      {
+        "published_utc": "2026-12-31T13:15:00Z",
+        "source": "MarketWatch",
+        "title": "My financial planner is targeting a 12% return in my 60s. Is that realistic?"
+      },
+      {
+        "published_utc": "2026-12-31T13:11:15Z",
+        "source": "CNBC Top News",
+        "title": "Copper prices surge as Trump puts 15% tariff on refined product"
+      },
+      {
+        "published_utc": "2026-12-31T13:02:21Z",
+        "source": "CNBC Top News",
+        "title": "Oil prices jump 6% on report Trump is weighing major new strikes on Iran, heads for biggest annual gain in 5 years"
+      },
+      {
+        "published_utc": "2026-12-31T12:48:00Z",
+        "source": "MarketWatch",
+        "title": "The unlikely driver of value stocks’ dramatic outperformance this year"
+      }
+    ],
+    "international": {
+      "GDAXI": {
+        "as_of": "2026-12-30",
+        "close": 26585.0605,
+        "name": "DAX Performance Index",
+        "pct_change": 0.3451,
+        "symbol": "^GDAXI"
+      },
+      "N225": {
+        "as_of": "2026-12-30",
+        "close": 61060.4609,
+        "name": "Nikkei 225",
+        "pct_change": 0.5014,
+        "symbol": "^N225"
+      }
+    },
+    "macro": {
+      "BTC": {
+        "as_of": "2026-12-30",
+        "close": 49938.2031,
+        "name": "Bitcoin (USD)",
+        "pct_change": 3.9663,
+        "symbol": "BTC-USD"
+      },
+      "DXY": {
+        "as_of": "2026-12-30",
+        "close": 107.0,
+        "name": "US Dollar Index",
+        "pct_change": 0.1779,
+        "symbol": "DX-Y.NYB"
+      },
+      "TNX": {
+        "as_of": "2026-12-30",
+        "close": 5.056,
+        "name": "10Y US Treasury Yield",
+        "pct_change": -0.158,
+        "symbol": "^TNX"
+      },
+      "VIX": {
+        "as_of": "2026-12-30",
+        "close": 16.82,
+        "name": "CBOE Volatility Index",
+        "pct_change": 8.1672,
+        "symbol": "^VIX",
+        "vix_1d_implied_pct": 1.0596
+      },
+      "WTI": {
+        "as_of": "2026-12-30",
+        "close": 76.36,
+        "name": "WTI Crude Oil",
+        "pct_change": -3.256,
+        "symbol": "CL=F"
+      }
+    },
+    "market_session": "regular_1600_et",
+    "premarket_etfs": {
+      "IWM": {
+        "as_of": "2026-12-30",
+        "close": 262.45,
+        "name": "iShares Russell 2000 ETF",
+        "pct_change": -1.5492,
+        "premarket_pct": -0.3429,
+        "snapshot_utc": "2026-12-31T14:05:00Z",
+        "symbol": "IWM"
+      },
+      "QQQ": {
+        "as_of": "2026-12-30",
+        "close": 669.63,
+        "name": "Invesco QQQ Trust (Nasdaq-100)",
+        "pct_change": -0.7544,
+        "premarket_pct": -0.3106,
+        "snapshot_utc": "2026-12-31T14:05:00Z",
+        "symbol": "QQQ"
+      },
+      "TLT": {
+        "as_of": "2026-12-30",
+        "close": 79.17,
+        "name": "iShares 20+ Year Treasury Bond ETF",
+        "pct_change": -0.3524,
+        "premarket_pct": -0.9073,
+        "snapshot_utc": "2026-12-31T14:05:00Z",
+        "symbol": "TLT"
+      }
+    },
+    "prior_close_date": "2026-12-30",
+    "realized_vol_20d_pct": 1.2942,
+    "settlement_basis": "adjusted_close",
+    "spy_history": [
+      {
+        "close": 736.4589,
+        "date": "2026-12-02",
+        "pct_change": -0.0257
+      },
+      {
+        "close": 736.7779,
+        "date": "2026-12-03",
+        "pct_change": 0.0433
+      },
+      {
+        "close": 725.714,
+        "date": "2026-12-04",
+        "pct_change": -1.5017
+      },
+      {
+        "close": 718.7965,
+        "date": "2026-12-07",
+        "pct_change": -0.9532
+      },
+      {
+        "close": 722.006,
+        "date": "2026-12-08",
+        "pct_change": 0.4465
+      },
+      {
+        "close": 722.3948,
+        "date": "2026-12-09",
+        "pct_change": 0.0538
+      },
+      {
+        "close": 701.2138,
+        "date": "2026-12-10",
+        "pct_change": -2.9321
+      },
+      {
+        "close": 702.998,
+        "date": "2026-12-11",
+        "pct_change": 0.2544
+      },
+      {
+        "close": 695.1636,
+        "date": "2026-12-14",
+        "pct_change": -1.1144
+      },
+      {
+        "close": 686.3323,
+        "date": "2026-12-15",
+        "pct_change": -1.2704
+      },
+      {
+        "close": 693.8878,
+        "date": "2026-12-16",
+        "pct_change": 1.1009
+      },
+      {
+        "close": 716.803,
+        "date": "2026-12-17",
+        "pct_change": 3.3024
+      },
+      {
+        "close": 727.39,
+        "date": "2026-12-18",
+        "pct_change": 1.477
+      },
+      {
+        "close": 731.48,
+        "date": "2026-12-21",
+        "pct_change": 0.5623
+      },
+      {
+        "close": 728.7,
+        "date": "2026-12-22",
+        "pct_change": -0.3801
+      },
+      {
+        "close": 734.44,
+        "date": "2026-12-23",
+        "pct_change": 0.7877
+      },
+      {
+        "close": 740.23,
+        "date": "2026-12-24",
+        "pct_change": 0.7884
+      },
+      {
+        "close": 738.58,
+        "date": "2026-12-28",
+        "pct_change": -0.2229
+      },
+      {
+        "close": 736.27,
+        "date": "2026-12-29",
+        "pct_change": -0.3128
+      },
+      {
+        "close": 729.61,
+        "date": "2026-12-30",
+        "pct_change": -0.9046
+      }
+    ],
+    "spy_premarket": {
+      "premarket_pct": -0.2309,
+      "premarket_price": 727.925,
+      "premarket_source": "yfinance:SPY_prepost",
+      "prior_close": 729.61,
+      "snapshot_utc": "2026-12-31T14:05:00Z"
+    },
+    "spy_prior_close": {
+      "close": 729.61,
+      "date": "2026-12-30",
+      "pct_change": -0.9046
+    },
+    "target_metric": "close_to_close_pct",
+    "ticker": "SPY",
+    "today_calendar": [],
+    "trade_date": "2026-12-31",
+    "trailing_20d_vol_pct": 1.2942,
+    "vix_1d_implied_pct": 1.0596
+  },
+  "schema_version": "2.0",
+  "sources": {
+    "calendar": "empty",
+    "headlines": "rss:CNBC Markets,CNBC Top News,MarketWatch",
+    "headlines_filtered_out": 0,
+    "international": "yfinance",
+    "macro": "yfinance",
+    "premarket": "yfinance:SPY_prepost",
+    "premarket_etfs": "yfinance",
+    "spy": "yfinance"
+  }
+}

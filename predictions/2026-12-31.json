@@ -1,0 +1,314 @@
+{
+  "baseline_sigma_source": "vix_1d_implied",
+  "brand_name": "NextClose",
+  "created_at_utc": "2026-12-31T14:10:04Z",
+  "cutoff_et": "2026-12-31 09:10 ET",
+  "cutoff_utc": "2026-12-31T14:10:00Z",
+  "day_number": 4,
+  "market_session": "regular_1600_et",
+  "mode": "live",
+  "packet_path": "data/packets/2026-12-31.json",
+  "packet_sha256": "86a4feea22eb8e11961f0d25755b158d40a62cd32720fb326cf9afdf75cef898",
+  "predictions": {
+    "claude": {
+      "display_name": "Claude",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.343556,
+      "latency_ms": 1813,
+      "model_id": "anthropic/claude-opus-5.6",
+      "mu_pct": -0.29,
+      "raw_model": "anthropic/claude-opus-5.6",
+      "reason": "SPY premarket is -0.23% with oil up 6% on Iran strike risk and TLT -0.9%; VIX 16.8 and a quiet year-end calendar argue for sigma below the 1.06% implied move.",
+      "sigma_pct": 0.72,
+      "usage": {
+        "completion_tokens": 107,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.015316,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00214,
+          "upstream_inference_cost": 0.015316,
+          "upstream_inference_prompt_cost": 0.013176
+        },
+        "is_byok": false,
+        "prompt_tokens": 3294,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 3401
+      }
+    },
+    "deepseek": {
+      "display_name": "DeepSeek",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.397097,
+      "latency_ms": 9203,
+      "model_id": "deepseek/deepseek-v4-pro-0813",
+      "mu_pct": -0.3,
+      "raw_model": "deepseek/deepseek-v4-pro-0813",
+      "reason": "Pre-market SPY -0.23% and oil spike on Iran strike headlines, with VIX 1-day ±1.06% and 20d realized ±1.29%, support modest downside risk.",
+      "sigma_pct": 1.15,
+      "usage": {
+        "completion_tokens": 1327,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 1262
+        },
+        "cost": 0.00826228,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00525492,
+          "upstream_inference_cost": 0.00826228,
+          "upstream_inference_prompt_cost": 0.00300736
+        },
+        "is_byok": false,
+        "prompt_tokens": 2368,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 3695
+      }
+    },
+    "gemini": {
+      "display_name": "Gemini",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.411684,
+      "latency_ms": 7533,
+      "model_id": "google/gemini-4-carbon",
+      "mu_pct": -0.25,
+      "raw_model": "google/gemini-4-carbon",
+      "reason": "SPY pre-market is -0.23% alongside lower QQQ/IWM/TLT amid Iran oil spike and tariff headlines; sigma blends VIX 1d implied (1.06%) and 20d vol (1.29%).",
+      "sigma_pct": 1.12,
+      "usage": {
+        "completion_tokens": 83,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.013304,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00166,
+          "upstream_inference_cost": 0.013304,
+          "upstream_inference_prompt_cost": 0.011644
+        },
+        "is_byok": false,
+        "prompt_tokens": 2911,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2994
+      }
+    },
+    "glm": {
+      "display_name": "GLM",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.401294,
+      "latency_ms": 913,
+      "model_id": "z-ai/glm-5.4",
+      "mu_pct": -0.25,
+      "raw_model": "z-ai/glm-5.4",
+      "reason": "SPY premarket -0.23% with QQQ/IWM red and oil up 6% on Iran strike news; VIX implies ±1.06%, realized 1.29%, so slight downside with ~1% sigma.",
+      "sigma_pct": 1.0,
+      "usage": {
+        "completion_tokens": 97,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 27
+        },
+        "cost": 0.002503,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.000194,
+          "upstream_inference_cost": 0.002503,
+          "upstream_inference_prompt_cost": 0.002309
+        },
+        "is_byok": false,
+        "prompt_tokens": 2309,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2406
+      }
+    },
+    "gpt": {
+      "display_name": "GPT",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.37078,
+      "latency_ms": 2946,
+      "model_id": "openai/gpt-6.3-astra",
+      "mu_pct": -0.31,
+      "raw_model": "openai/gpt-6.3-astra",
+      "reason": "SPY is down 0.23% premarket, with falling bonds and a 6% oil surge adding downside risk; 1.06% implied volatility anchors uncertainty.",
+      "sigma_pct": 0.94,
+      "usage": {
+        "completion_tokens": 62,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "cost": 0.024824,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00248,
+          "upstream_inference_cost": 0.024824,
+          "upstream_inference_prompt_cost": 0.022344
+        },
+        "is_byok": false,
+        "prompt_tokens": 2235,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 2232,
+          "cache_write_tokens_details": {
+            "ttl_12h_tokens": 0,
+            "ttl_30m_tokens": 2232
+          },
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2297
+      }
+    },
+    "grok": {
+      "display_name": "Grok",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.373714,
+      "latency_ms": 13276,
+      "model_id": "x-ai/grok-4.7",
+      "mu_pct": -0.38,
+      "raw_model": "x-ai/grok-4.7",
+      "reason": "SPY premarket -0.23% with QQQ/IWM weaker and TLT -0.91%; Iran oil-strike headlines plus VIX ±1.06% vs 1.29% realized vol imply a modestly lower close.",
+      "sigma_pct": 1.18,
+      "usage": {
+        "completion_tokens": 942,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 868
+        },
+        "cost": 0.011382,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.005652,
+          "upstream_inference_cost": 0.011382,
+          "upstream_inference_prompt_cost": 0.00573
+        },
+        "is_byok": false,
+        "prompt_tokens": 3729,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 1152,
+          "video_tokens": 0
+        },
+        "total_tokens": 4671
+      }
+    },
+    "kimi": {
+      "display_name": "Kimi",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.390406,
+      "latency_ms": 1284,
+      "model_id": "moonshotai/kimi-k3.1-pro",
+      "mu_pct": -0.32,
+      "raw_model": "moonshotai/kimi-k3.1-pro",
+      "reason": "SPY is down 0.23% premarket with QQQ and IWM weaker, while Iran-driven oil risk and a rising VIX support a negative tilt and elevated uncertainty.",
+      "sigma_pct": 1.15,
+      "usage": {
+        "completion_tokens": 185,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 116
+        },
+        "cost": 0.006588,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00185,
+          "upstream_inference_cost": 0.006588,
+          "upstream_inference_prompt_cost": 0.004738
+        },
+        "is_byok": false,
+        "prompt_tokens": 2369,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2554
+      }
+    },
+    "meta": {
+      "display_name": "Meta",
+      "implied_direction": "DOWN",
+      "implied_p_up": 0.401294,
+      "latency_ms": 2041,
+      "model_id": "meta/muse-wonder",
+      "mu_pct": -0.3,
+      "raw_model": "meta/muse-wonder",
+      "reason": "SPY premarket -0.23% with QQQ/IWM down and oil +6% on Iran strike report adds risk; VIX implied 1.06% and 20d realized 1.29% support wider sigma.",
+      "sigma_pct": 1.2,
+      "usage": {
+        "completion_tokens": 364,
+        "completion_tokens_details": {
+          "audio_tokens": 0,
+          "image_tokens": 0,
+          "reasoning_tokens": 286
+        },
+        "cost": 0.016156,
+        "cost_details": {
+          "upstream_inference_completions_cost": 0.00728,
+          "upstream_inference_cost": 0.016156,
+          "upstream_inference_prompt_cost": 0.008876
+        },
+        "is_byok": false,
+        "prompt_tokens": 2219,
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0
+        },
+        "total_tokens": 2583
+      }
+    }
+  },
+  "premarket_pct": -0.2309,
+  "premarket_snapshot_utc": "2026-12-31T14:05:00Z",
+  "premarket_source": "yfinance:SPY_prepost",
+  "prior_close_date": "2026-12-30",
+  "prior_spy_close": 729.61,
+  "prior_spy_pct_change": -0.9046,
+  "prompt_version": "s1-v2.2-nextclose",
+  "realized_vol_20d_pct": 1.2942,
+  "schema_version": "2.0",
+  "season": 1,
+  "season_name": "Season 1",
+  "settlement": {
+    "actual_close": null,
+    "actual_direction": null,
+    "actual_pct_change": null,
+    "baseline_results": {},
+    "prev_close": 729.61,
+    "results": {},
+    "settled_at_utc": null,
+    "status": "PENDING"
+  },
+  "trade_date": "2026-12-31",
+  "trailing_20d_vol_pct": 1.2942,
+  "vix_1d_implied_pct": 1.0596
+}
